@@ -318,7 +318,15 @@ details.why-d[open]{padding-bottom:16px}
 .welcome .btn{width:100%;max-width:440px}
 .wel-inst{font-size:15px;text-align:center;padding:6px 4px}
 .cell-sub.sync-err{color:var(--bad)}
-.sync-link{margin-top:10px;text-decoration:none}
+.sync-link{text-decoration:none}
+.sy-h{margin:0;display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.sy-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:14px;font-weight:700}
+.sy-p{margin:0;font-size:15px;color:var(--ink-2);line-height:1.45}
+.sy-ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:7px;font-size:15px;color:var(--ink-2);line-height:1.45}
+.sy-p b,.sy-ol b{color:var(--ink);font-weight:650}
+.sy-more summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:15px;list-style:none}
+.sy-more summary::-webkit-details-marker{display:none}
+.sy-more[open]{display:flex;flex-direction:column;gap:8px}
 button.cell[disabled]{opacity:.5;cursor:default}
 .empty{background:var(--card);border-radius:var(--r-l);padding:30px 22px 26px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
 .empty-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink-2);margin-bottom:4px}
@@ -2875,10 +2883,10 @@ function httpError(res) {
 }
 const SYNC_MSG = {
   offline: 'Keine Verbindung zu GitHub. NextUp gleicht ab, sobald du wieder online bist.',
-  auth: 'Der Zugangsschlüssel stimmt nicht oder ist abgelaufen. Erstell in GitHub einen neuen und verbinde neu.',
-  forbidden: 'Der Zugangsschlüssel darf nicht schreiben. Gib ihm bei Contents die Berechtigung Read and write.',
-  notfound: 'Repository nicht gefunden. Prüf den Namen und ob der Zugangsschlüssel Zugriff darauf hat.',
-  public: 'Das Repository ist öffentlich. Stell es in GitHub auf Private, sonst kann jeder deine Aufgaben lesen.',
+  auth: 'Der Schlüssel stimmt nicht oder ist abgelaufen. Kopier ihn nochmal vollständig oder erstell unter Schritt 2 einen neuen.',
+  forbidden: 'Der Schlüssel darf in der Ablage nicht speichern. Erstell ihn neu über den Knopf in Schritt 2, dort ist die richtige Berechtigung schon eingestellt.',
+  notfound: 'Ablage nicht gefunden. Prüf, ob es sie gibt (Schritt 1) und ob du sie beim Schlüssel unter Only select repositories ausgewählt hast (Schritt 2).',
+  public: 'Die Ablage ist öffentlich. Stell sie in GitHub unter Settings auf Private, sonst kann jeder deine Aufgaben lesen.',
   rate: 'GitHub bremst gerade. NextUp versucht es gleich nochmal.',
   broken: 'Die Datei nextup.json im Repository ist beschädigt. Lösch sie dort, dann legt NextUp sie neu an.',
 };
@@ -2990,69 +2998,113 @@ function syncSectionHTML(c) {
   if (S.mode !== 'local') return '';
   const head = '<section class="sec" aria-labelledby="set-sync"><h2 class="grp-h" id="set-sync">Geräte abgleichen</h2>';
   if (!SY) return `${head}<div class="group"><button type="button" class="cell ic" data-action="sync-setup"><span class="cell-ic">${IC.sync}</span>
-      <span class="cell-l">Mit GitHub synchronisieren<span class="cell-sub">Dieselbe Liste auf Handy, Tablet und Computer</span></span><span class="chev" aria-hidden="true"></span></button></div>
-    <p class="grp-f">Optional. Deine Aufgaben liegen dann zusätzlich in einem privaten Repository in deinem eigenen GitHub-Konto.</p></section>`;
+      <span class="cell-l">Mit GitHub synchronisieren<span class="cell-sub">Dieselbe Liste auf iPad, Handy und Computer</span></span><span class="chev" aria-hidden="true"></span></button></div>
+    <p class="grp-f">Optional. Einmal einrichten, dann hast du überall dieselbe Liste. Du brauchst dafür ein kostenloses GitHub-Konto.</p></section>`;
   const status = S.syncing ? 'Wird abgeglichen …' : SY.err ? SY.err : SY.last ? 'Zuletzt abgeglichen ' + fmtWhen(SY.last, c.now) : 'Noch nicht abgeglichen';
   return `${head}<div class="group">
       <div class="cell ic"><span class="cell-ic">${IC.sync}</span><span class="cell-l"><span>${esc(SY.repo)}</span><span class="cell-sub${SY.err && !S.syncing ? ' sync-err' : ''}">${esc(status)}</span></span></div>
       <button type="button" class="cell act" data-action="sync-now"${S.syncing ? ' disabled' : ''}><span class="cell-l">Jetzt abgleichen</span></button>
-      <button type="button" class="cell act" data-action="sync-share"><span class="cell-l">Weiteres Gerät verbinden<span class="cell-sub">Code kopieren und auf dem anderen Gerät einfügen</span></span></button>
+      <button type="button" class="cell act" data-action="sync-share"><span class="cell-l">Weiteres Gerät verbinden<span class="cell-sub">So kommt die Liste auch aufs Handy oder iPad</span></span></button>
       <button type="button" class="cell act" data-action="sync-off"><span class="cell-l">Abgleich trennen</span></button>
     </div>
     <p class="grp-f">NextUp gleicht ab, wenn du die App öffnest, wenn du etwas änderst und jede Minute, solange sie offen ist.</p></section>`;
 }
+// GitHub-Seiten, auf denen schon alles Nötige ausgefüllt ist.
+const SYNC_REPO_NAME = 'nextup-daten';
+const SYNC_REPO_URL = 'https://github.com/new?name=nextup-daten&visibility=private&description=Ablage+f%C3%BCr+den+NextUp-Abgleich';
+const SYNC_TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?name=NextUp+Abgleich&description=Darf+nur+die+NextUp-Ablage+lesen+und+speichern&expires_in=366&contents=write';
+const ICON_EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.5h5.5V10M19.5 4.5L11 13"/><path d="M18 14v4.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1H10"/></svg>';
 function openSyncSetup() {
   openSheet(`<form class="form" id="syncf" novalidate>
-    <p class="why">Deine Aufgaben werden in einem privaten Repository in deinem GitHub-Konto gespeichert. Nur du kommst dran. NextUp hat keinen eigenen Server.</p>
-    ${isIOS() && !isStandalone() ? '<p class="info warn">Auf iPhone und iPad hat die App auf dem Home-Bildschirm einen eigenen Speicher. Richte den Abgleich am besten direkt in der App ein, nicht im Safari-Tab.</p>' : ''}
-    <div class="fsec"><h3 class="grp-h">Einmal in GitHub vorbereiten</h3>
-      <dl class="group explain">
-        <div class="cell"><dt>1. Privates Repository anlegen</dt><dd>Auf github.com: + → New repository. Name zum Beispiel nextup-daten, Sichtbarkeit Private, dann Create repository.</dd></div>
-        <div class="cell"><dt>2. Zugangsschlüssel erstellen</dt><dd>Repository access: Only select repositories → nextup-daten. Berechtigung: Contents → Read and write. Ablaufdatum so lang wie möglich. Dann Generate token und den Schlüssel kopieren.</dd>
-          <a class="btn btn-sm btn-tint sync-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Seite für den Schlüssel öffnen</a></div>
-        <div class="cell"><dt>3. Hier eintragen</dt><dd>Repository und Schlüssel unten einfügen, dann Verbinden.</dd></div>
-      </dl></div>
-    <fieldset><legend>Verbinden</legend><div class="group pad">
-      <div class="fld"><label class="lbl" for="sy-repo">Repository</label><input class="inp" id="sy-repo" placeholder="deinname/nextup-daten" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-      <div class="fld"><label class="lbl" for="sy-token">Zugangsschlüssel</label><input class="inp" id="sy-token" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-      <p class="hint">Hast du einen Code von einem anderen Gerät? Füg ihn einfach ins Feld Zugangsschlüssel ein, das Repository füllt sich dann von selbst.</p>
+    <p class="why">So hast du auf iPad, Handy und Computer dieselbe Liste. NextUp speichert sie dafür in einer privaten Ablage in deinem GitHub-Konto. Nur du kommst dran, NextUp selbst hat keinen Server.</p>
+    ${isIOS() && !isStandalone() ? '<p class="info warn">Auf iPhone und iPad hat die App auf dem Home-Bildschirm einen eigenen Speicher. Richte den Abgleich deshalb direkt in der App auf dem Home-Bildschirm ein, nicht hier im Safari-Tab.</p>' : ''}
+    <p class="info">Schon auf einem anderen Gerät eingerichtet? Dann brauchst du nur Schritt 3 mit demselben Schlüssel.</p>
+
+    <section class="group pad" aria-labelledby="sy-h1">
+      <p class="sy-h" id="sy-h1"><span class="sy-n">1</span>Private Ablage anlegen</p>
+      <p class="sy-p">Tipp auf den Knopf. GitHub öffnet sich, Name <b>nextup-daten</b> und Sichtbarkeit <b>Private</b> sind schon eingestellt. Scroll nach unten und tipp auf <b>Create repository</b>.</p>
+      <a class="btn btn-tint btn-block sync-link" href="${SYNC_REPO_URL}" target="_blank" rel="noopener">${ICON_EXT}Ablage in GitHub anlegen</a>
+      <p class="hint">Steht dort <b>already exists</b>? Dann gibt es die Ablage schon, mach einfach mit Schritt 2 weiter.</p>
+    </section>
+
+    <section class="group pad" aria-labelledby="sy-h2">
+      <p class="sy-h" id="sy-h2"><span class="sy-n">2</span>Schlüssel erstellen</p>
+      <p class="sy-p">Mit dem Schlüssel darf NextUp deine Ablage lesen und speichern, sonst nichts. Name, Ablaufdatum (1 Jahr) und Berechtigung sind auf der Seite schon eingestellt.</p>
+      <a class="btn btn-tint btn-block sync-link" href="${SYNC_TOKEN_URL}" target="_blank" rel="noopener">${ICON_EXT}Schlüssel in GitHub erstellen</a>
+      <ol class="sy-ol">
+        <li>Bei <b>Repository access</b> auf <b>Only select repositories</b> tippen.</li>
+        <li>Darunter bei <b>Select repositories</b> die Ablage <b>nextup-daten</b> auswählen.</li>
+        <li>Ganz unten auf <b>Generate token</b> tippen und bestätigen.</li>
+        <li>Den Schlüssel mit dem Kopier-Symbol kopieren. Er beginnt mit <b>github_pat_</b> und wird nur dieses eine Mal angezeigt. Leg ihn am besten gleich in deinen Passwörtern oder Notizen ab, du brauchst ihn auch auf deinen anderen Geräten.</li>
+      </ol>
+    </section>
+
+    <section class="group pad" aria-labelledby="sy-h3">
+      <p class="sy-h" id="sy-h3"><span class="sy-n">3</span>Schlüssel hier einfügen</p>
+      <div class="fld"><label class="lbl" for="sy-token">Schlüssel</label><input class="inp" id="sy-token" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="sy-err"></div>
+      <details class="sy-more"><summary>Ablage hat einen anderen Namen?</summary>
+        <div class="fld"><label class="lbl" for="sy-repo">Ablage</label><input class="inp" id="sy-repo" placeholder="deinname/nextup-daten" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+        <p class="hint">Nur nötig, wenn du sie nicht nextup-daten genannt hast. Sonst leer lassen.</p></details>
       <p class="err" id="sy-err" role="alert" hidden></p>
-    </div></fieldset>
-    <button type="submit" class="btn btn-primary btn-block" id="sy-go">Verbinden</button>
+      <button type="submit" class="btn btn-primary btn-block" id="sy-go">Verbinden</button>
+      <p class="hint">Auf deinen anderen Geräten machst du nur diesen Schritt 3 mit demselben Schlüssel: NextUp öffnen → Einstellungen → Mit GitHub synchronisieren.</p>
+    </section>
   </form>`, null, { title: 'Geräte abgleichen', cancel: 'Abbrechen' });
 }
 async function submitSync() {
   const btn = $('#sy-go'); if (!btn || btn.disabled) return;
   let repo = $('#sy-repo').value.trim(), token = $('#sy-token').value.trim();
+  // Code von einem anderen Gerät: „deinname/ablage schlüssel“.
   const code = /^(?:https?:\/\/github\.com\/)?([\w.-]+\/[\w.-]+?)(?:\.git)?\s+(\S+)$/.exec(token);
-  if (code) { repo = code[1]; token = code[2]; $('#sy-repo').value = repo; }
-  const m = /^(?:https?:\/\/github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(repo);
+  if (code) { repo = code[1]; token = code[2]; }
   const showErr = msg => { const e = $('#sy-err'); if (e) { e.textContent = msg; e.hidden = !msg; } };
   const reset = () => { btn.disabled = false; btn.textContent = 'Verbinden'; };
-  if (!m) { showErr('Gib das Repository als deinname/repository an, zum Beispiel deinname/nextup-daten.'); return; }
-  if (!/^[\w-]{20,}$/.test(token)) { showErr('Füg den Zugangsschlüssel von GitHub ein. Er beginnt meist mit github_pat_.'); return; }
+  if (!/^[\w-]{20,}$/.test(token)) { showErr('Füg den Schlüssel aus Schritt 2 ein. Er beginnt mit github_pat_.'); return; }
   showErr(''); btn.disabled = true; btn.textContent = 'Verbinde …';
-  const cfg = { repo: m[1] + '/' + m[2], token, last: 0, err: null, errCode: null };
+  const cfg = { repo: '', token, last: 0, err: null, errCode: null };
   try {
+    if (!repo) {
+      // Ohne Angabe: die Ablage nextup-daten im Konto, dem der Schlüssel gehört.
+      const u = await ghFetch(cfg, 'GET', '/user');
+      if (u.status === 401) throw httpError(u);
+      const uj = u.ok ? await u.json() : null;
+      if (!uj || !uj.login) {
+        const more = $('.sy-more'); if (more) more.open = true;
+        throw syncError('needrepo');
+      }
+      repo = uj.login + '/' + SYNC_REPO_NAME;
+    }
+    const m = /^(?:https?:\/\/github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(repo);
+    if (!m) throw syncError('badrepo');
+    cfg.repo = m[1] + '/' + m[2];
     const res = await ghFetch(cfg, 'GET', '/repos/' + cfg.repo);
     if (!res.ok) throw httpError(res);
     const j = await res.json();
     if (!j.private) throw syncError('public');
     if (j.full_name) cfg.repo = j.full_name;
-  } catch (e) { reset(); showErr(syncMsg(e)); return; }
+  } catch (e) {
+    reset();
+    showErr(e.code === 'needrepo' ? 'Trag unter Ablage hat einen anderen Namen? deine Ablage ein, zum Beispiel deinname/nextup-daten.'
+      : e.code === 'badrepo' ? 'Gib die Ablage als deinname/ablage an, zum Beispiel deinname/nextup-daten.' : syncMsg(e));
+    return;
+  }
   const prev = SY;
   SY = cfg; saveSyncCfg();
   while (syncBusy) await sleep(100);
   const err = await runSync();
   if (err && err.code !== 'offline') { SY = prev; saveSyncCfg(); reset(); showErr(syncMsg(err)); renderAll(false); return; }
   closeSheet();
-  toast(err ? 'Verbunden. Der Abgleich startet, sobald du online bist.' : 'Verbunden. Deine Aufgaben sind jetzt abgeglichen.');
+  toast(err ? 'Verbunden. Der Abgleich startet, sobald du online bist.' : 'Verbunden. Deine Liste wird jetzt abgeglichen.');
 }
 function openSyncShare() {
   if (!SY) return;
-  openSheet(`<div class="form"><p class="why">Kopier diesen Code und füg ihn auf dem anderen Gerät ein: Einstellungen → Mit GitHub synchronisieren → Feld Zugangsschlüssel.</p>
-    <p class="info warn">Der Code enthält deinen Zugangsschlüssel. Behandle ihn wie ein Passwort und schick ihn nur an dich selbst, zum Beispiel per AirDrop.</p>
-    <div class="group"><label class="sr" for="sy-code">Code für dein anderes Gerät</label><textarea class="inp-cell mono" id="sy-code" rows="3" readonly>${esc(SY.repo + ' ' + SY.token)}</textarea></div>
+  openSheet(`<div class="form">
+    <section class="group pad"><p class="sy-h"><span class="sy-n">1</span>Auf dem anderen Gerät NextUp öffnen</p>
+      <p class="sy-p">Auf iPhone und iPad am besten die App vom Home-Bildschirm. Dann <b>Einstellungen → Mit GitHub synchronisieren</b>.</p></section>
+    <section class="group pad"><p class="sy-h"><span class="sy-n">2</span>Bei Schritt 3 den Schlüssel einfügen</p>
+      <p class="sy-p">Nimm den Schlüssel aus deinen Passwörtern oder Notizen und tipp auf <b>Verbinden</b>. Fertig, die Liste kommt von selbst.</p></section>
+    <p class="grp-f">Schlüssel nicht mehr zur Hand? Hier ist er zusammen mit deiner Ablage. Kopier ihn und schick ihn nur an dich selbst, zum Beispiel per AirDrop. Behandle ihn wie ein Passwort.</p>
+    <div class="group"><label class="sr" for="sy-code">Schlüssel für dein anderes Gerät</label><textarea class="inp-cell mono" id="sy-code" rows="3" readonly>${esc(SY.repo + ' ' + SY.token)}</textarea></div>
     <button type="button" class="btn btn-primary btn-block" data-action="sync-copy">Kopieren</button></div>`, null, { title: 'Weiteres Gerät', done: true });
 }
 function copyField(id) {
