@@ -1,7 +1,7 @@
 /* NextUp: Offline-Speicher für die App-Dateien.
    Die Seite selbst kommt zuerst aus dem Netz, damit Updates ankommen; offline aus dem Speicher.
    Bei einer neuen Version die Nummer unten erhöhen. Deine Aufgaben liegen nicht hier, sondern im Browser-Speicher. */
-const CACHE = 'nextup-v3';
+const CACHE = 'nextup-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './archivo.woff2', './favicon.svg',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './nextup-icon-180.png'];
 
