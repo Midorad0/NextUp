@@ -1,0 +1,2825 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NextUp</title>
+<meta name="description" content="To-do-App, die dir sagt, was du als Nächstes tun solltest: nach Priorität, Deadline, Aufwand und deinem Tempo.">
+<meta name="theme-color" content="#F2F3F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#08090C" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NextUp">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Schrift liegt mit auf der Seite: keine Anfrage an Google, funktioniert offline. Archivo, SIL Open Font License. */
+@font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(archivo.woff2) format("woff2-variations"),url(archivo.woff2) format("woff2")}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:0}
+img{max-width:100%}
+[hidden]:not([hidden=until-found i]){display:none!important}
+</style>
+<style>
+/* Layout: iOS-Muster. Große Überschrift pro Tab, gruppierte Listen auf getöntem Grund, Tab-Leiste unten, Plus im Daumenbereich.
+   Die dunkle Karte „Als Nächstes“ ist das eine laute Element. Alles andere bleibt ruhige Liste. */
+:root{
+  --bg:#F2F3F7;--card:#FFFFFF;--fill:#ECEDF2;--fill-2:#DFE1E9;--sep:#E0E2E8;
+  --ink:#111318;--ink-2:#5A5F6D;--ink-3:#8A8F9C;
+  --bar:rgb(248 248 251 / .86);--knob:#FFFFFF;
+  --accent:#3445E0;--accent-ink:#FFFFFF;--accent-soft:#E7EAFF;
+  --toast:#1D1F27;--toast-ink:#F4F5F8;--toast-act:#A9B6FF;--rec:#E5484D;
+  --ok:#1A7F4B;--ok-bg:#DDF2E5;--warn:#8A5E00;--warn-bg:#FFF0BF;--hot:#A84800;--hot-bg:#FFE3CC;--bad:#C21F2B;--bad-bg:#FCDDDE;--over:#FFFFFF;--over-bg:#8C1420;
+  --done:#2FA562;
+  --p-lo:#4A5262;--p-lo-bg:#E5E7ED;--p-mid:#6B4C00;--p-mid-bg:#FFE7A3;--p-hi:#7A3300;--p-hi-bg:#FFCDA1;--p-top:#FFFFFF;--p-top-bg:#D93636;
+  --slab:#15171F;--slab-2:#22252F;--slab-ink:#F3F4F8;--slab-ink-2:#A9AFC2;--slab-line:#2F3342;--slab-track:#2E3240;--slab-fill:#8E9CFF;
+  --slab-jon:#1C1600;--slab-jon-bg:#F2C14E;--slab-btn:#4757F0;--slab-btn-ink:#FFFFFF;
+  --slab-ok:#5ACB89;--slab-warn:#EDC04F;--slab-hot:#FF9B57;--slab-bad:#FF7A7D;
+  --seg-p:#6F7FFF;--seg-u:#EE8636;--seg-q:#34B26B;--seg-m:#8C95A8;--seg-b:#E0AE35;
+  --shadow:0 1px 2px rgb(17 19 24 / .06),0 12px 32px rgb(17 19 24 / .12);
+  --scrim:rgb(10 12 18 / .42);
+  --f-display:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r-s:10px;--r-m:14px;--r-l:22px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#08090C;--card:#17181E;--fill:#23252D;--fill-2:#30333C;--sep:#282A32;
+  --ink:#F3F4F7;--ink-2:#A4A9B6;--ink-3:#767B89;
+  --bar:rgb(18 19 24 / .86);
+  --accent:#8593FF;--accent-ink:#0B0E2E;--accent-soft:#1D2250;
+  --toast:#2A2D37;--rec:#FF6369;
+  --ok:#5ACB89;--ok-bg:#12291B;--warn:#EDC04F;--warn-bg:#2C240B;--hot:#FF9B57;--hot-bg:#34200F;--bad:#FF6B6E;--bad-bg:#361417;--over-bg:#A41C25;
+  --done:#46C27C;
+  --p-lo:#B5BCCB;--p-lo-bg:#2A2E38;--p-mid:#F5D673;--p-mid-bg:#433608;--p-hi:#FFB37C;--p-hi-bg:#46260D;--p-top-bg:#C43535;
+  --slab:#1A1D2A;--slab-2:#252937;--slab-line:#353A50;--slab-track:#333849;--slab-fill:#9AA7FF;--slab-btn:#8593FF;--slab-btn-ink:#0B0E2E;
+  --shadow:0 0 0 1px rgb(255 255 255 / .05),0 12px 32px rgb(0 0 0 / .5);--scrim:rgb(0 0 0 / .6);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#08090C;--card:#17181E;--fill:#23252D;--fill-2:#30333C;--sep:#282A32;
+  --ink:#F3F4F7;--ink-2:#A4A9B6;--ink-3:#767B89;
+  --bar:rgb(18 19 24 / .86);
+  --accent:#8593FF;--accent-ink:#0B0E2E;--accent-soft:#1D2250;
+  --toast:#2A2D37;--rec:#FF6369;
+  --ok:#5ACB89;--ok-bg:#12291B;--warn:#EDC04F;--warn-bg:#2C240B;--hot:#FF9B57;--hot-bg:#34200F;--bad:#FF6B6E;--bad-bg:#361417;--over-bg:#A41C25;
+  --done:#46C27C;
+  --p-lo:#B5BCCB;--p-lo-bg:#2A2E38;--p-mid:#F5D673;--p-mid-bg:#433608;--p-hi:#FFB37C;--p-hi-bg:#46260D;--p-top-bg:#C43535;
+  --slab:#1A1D2A;--slab-2:#252937;--slab-line:#353A50;--slab-track:#333849;--slab-fill:#9AA7FF;--slab-btn:#8593FF;--slab-btn-ink:#0B0E2E;
+  --shadow:0 0 0 1px rgb(255 255 255 / .05),0 12px 32px rgb(0 0 0 / .5);--scrim:rgb(0 0 0 / .6);
+  color-scheme:dark}
+
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.4;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 calc(150px + env(safe-area-inset-bottom,0px));font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+body.locked{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button,label,.pill,.tile,.cell{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.group :focus-visible{outline-offset:-2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.app{max-width:680px;margin:0 auto}
+svg{flex:none}
+
+/* Kopf: große Überschrift, beim Scrollen kleine Leiste oben */
+.nav{position:fixed;inset:0 0 auto;z-index:11;padding-top:env(safe-area-inset-top,0px);pointer-events:none}
+.nav::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--sep);opacity:0;transition:opacity .18s}
+.nav-in{height:44px;display:flex;align-items:center;justify-content:center}
+.nav-t{font-weight:600;font-size:17px;opacity:0;transition:opacity .18s}
+.nav.on::after,.nav.on .nav-t{opacity:1}
+.lt{padding-block:22px 16px;display:flex;flex-direction:column;gap:2px}
+.lt-over{margin:0;font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.lt-over:empty{display:none}
+.lt-t{margin:0;font-family:var(--f-display);font-stretch:112%;font-weight:800;font-size:34px;line-height:1.1;letter-spacing:-.012em}
+.main{display:flex;flex-direction:column;gap:26px}
+
+/* Tab-Leiste und Plus-Knopf */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--bar);border-top:1px solid var(--sep);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  padding:0 max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px))}
+.tabbar-in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:54px;border:0;background:none;color:var(--ink-3);font-size:10.5px;font-weight:600;letter-spacing:.01em;cursor:pointer;padding:0}
+.tb svg{width:26px;height:26px}
+.tb[aria-selected="true"]{color:var(--accent)}
+.tb .count{position:absolute;top:4px;left:calc(50% + 7px)}
+.count{font-size:11px;font-weight:700;background:var(--accent);color:var(--accent-ink);border-radius:99px;padding:0 6px;line-height:18px;min-width:18px;text-align:center}
+.count:empty{display:none}
+.fab{position:fixed;z-index:16;right:max(16px,env(safe-area-inset-right,0px),calc(50% - 340px));bottom:calc(70px + env(safe-area-inset-bottom,0px));
+  width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 8px 22px rgb(52 69 224 / .34),0 2px 6px rgb(0 0 0 / .14);transition:transform .12s}
+.fab svg{width:26px;height:26px}
+.fab:active{transform:scale(.93)}
+
+/* Knöpfe */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px;border-radius:var(--r-m);border:0;background:var(--fill);color:var(--ink);font-weight:600;font-size:17px;cursor:pointer;white-space:nowrap;transition:opacity .12s}
+.btn svg{width:18px;height:18px}
+.btn:active{opacity:.65}
+.btn-primary,.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn-tint{background:var(--accent-soft);color:var(--accent)}
+.btn-quiet{background:transparent;color:var(--accent)}
+.btn-danger{background:var(--bad-bg);color:var(--bad)}
+.btn-sm{min-height:36px;padding:0 14px;font-size:15px;border-radius:99px}
+.btn-lg{min-height:54px}
+.btn-block{width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;cursor:pointer;text-align:left;font-size:inherit}
+
+/* Chips, Status, Balken */
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap;line-height:1.35}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.chip.ok{color:var(--ok);background:var(--ok-bg)}
+.chip.warn{color:var(--warn);background:var(--warn-bg)}
+.chip.hot{color:var(--hot);background:var(--hot-bg)}
+.chip.bad{color:var(--bad);background:var(--bad-bg)}
+.chip.over{color:var(--over);background:var(--over-bg)}
+.chip.none{color:var(--ink-2);background:var(--fill)}
+.chip.rep{color:var(--ink-2);background:var(--fill)}
+.chip.rep::before{display:none}
+.st{font-weight:600;white-space:nowrap}
+.st::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
+.st.ok{color:var(--ok)}.st.warn,.st.jon{color:var(--warn)}.st.hot{color:var(--hot)}.st.bad,.st.over{color:var(--bad)}.st.none{color:var(--ink-3)}
+.pb{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:8px;font-weight:700;font-size:13px;flex:none}
+.pb-lo{background:var(--p-lo-bg);color:var(--p-lo)}
+.pb-mid{background:var(--p-mid-bg);color:var(--p-mid)}
+.pb-hi{background:var(--p-hi-bg);color:var(--p-hi)}
+.pb-top{background:var(--p-top-bg);color:var(--p-top)}
+.bar{height:6px;border-radius:99px;background:var(--fill-2);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .3s ease}
+.muted{color:var(--ink-3);font-weight:400}
+.hint{font-size:14px;color:var(--ink-3);margin:0;line-height:1.4}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--rec);flex:none;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+/* Abschnitte und gruppierte Listen */
+.sec{display:flex;flex-direction:column;gap:8px;min-width:0}
+.sec-t{margin:0;padding-inline:2px;font-family:var(--f-display);font-stretch:106%;font-size:21px;font-weight:800;letter-spacing:-.005em;line-height:1.2;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sec-t .muted{font-family:var(--f-body);font-size:15px;font-weight:500}
+.sec-t.bad{color:var(--bad)}
+.grp-h{margin:0;padding:0 16px;font-size:13px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);display:block}
+.grp-h:not(:first-child){margin-top:14px}
+.grp-f{margin:0;padding:0 16px;font-size:13.5px;color:var(--ink-3);line-height:1.4}
+.opt,.prio-l{text-transform:none;letter-spacing:0;font-weight:400}
+.group{background:var(--card);border-radius:var(--r-m);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.group.pad{padding:14px 16px;gap:12px;overflow:visible}
+.group>.swipe+.swipe::after,.group>.row+.row::after,.group>.cell+.cell::after,.group>.od+.od::after,.group>.swipe+.cell::after,
+.steps li+li::after,.log li+li::after,.group>.steps+.step-add::before{content:"";position:absolute;top:0;right:0;left:16px;height:1px;background:var(--sep);z-index:1;pointer-events:none}
+.group>.swipe+.swipe::after,.group>.row+.row::after,.steps li+li::after{left:52px}
+.group>.cell.ic+.cell.ic::after{left:60px}
+.group>.steps:empty+.step-add::before{display:none}
+
+/* Zeilen mit Ring zum Abhaken */
+.swipe{position:relative;overflow:hidden}
+.swipe-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-weight:700;font-size:15px;opacity:0}
+.swipe-bg span{display:inline-flex;align-items:center;gap:8px}
+.swipe-bg svg{width:20px;height:20px}
+.swipe.dragging .swipe-bg{opacity:1}
+.swipe[data-dir="r"] .swipe-bg{background:var(--ok-bg);color:var(--ok)}
+.swipe[data-dir="l"] .swipe-bg{background:var(--fill);color:var(--ink-2)}
+.swipe[data-dir="r"] .sb-r,.swipe[data-dir="l"] .sb-l{visibility:hidden}
+.swipe.armed[data-dir="r"] .swipe-bg{background:var(--ok);color:var(--card)}
+.swipe.armed[data-dir="l"] .swipe-bg{background:var(--ink-2);color:var(--card)}
+.row{position:relative;display:flex;align-items:flex-start;background:var(--card);padding-left:6px;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ring{flex:none;width:46px;height:54px;display:grid;place-items:center;border:0;background:none;padding:0;cursor:pointer}
+.ring svg{width:26px;height:26px;overflow:visible}
+.r-bg{fill:none;stroke:var(--ink-3);stroke-width:1.6;opacity:.55}
+.r-fg{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;transition:stroke-dashoffset .3s}
+.r-dot{fill:var(--accent);opacity:0;transition:opacity .18s}
+.r-ck{fill:none;stroke:var(--knob);stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .18s}
+.row.checking .r-dot,.row.checking .r-ck,.row-done .r-dot,.row-done .r-ck{opacity:1}
+.row-done .r-dot{fill:var(--done)}
+.row-skip .r-dot{fill:var(--ink-3)}
+.row.checking .row-title{color:var(--ink-3)}
+@media (hover:hover){.ring:hover .r-ck{opacity:1;stroke:var(--ink-3)}.row-done .ring:hover .r-ck,.row.checking .r-ck{stroke:var(--knob)}}
+.row-open{flex:1;min-width:0;display:flex;align-items:flex-start;gap:10px;border:0;background:none;padding:14px 16px 14px 2px;text-align:left;cursor:pointer;color:inherit}
+.row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.row-title{font-size:17px;font-weight:500;line-height:1.3;overflow-wrap:anywhere;transition:color .18s}
+.row-meta{font-size:14.5px;color:var(--ink-2);line-height:1.4}
+.row-done .row-title{color:var(--ink-2)}
+.swipe-tip{padding-inline:16px}
+
+/* Die Karte „Als Nächstes“ */
+.next{--ok:var(--slab-ok);--warn:var(--slab-warn);--hot:var(--slab-hot);--bad:var(--slab-bad);--dt:var(--slab-ink-2);--tile:var(--slab-2);--fl:var(--slab-line);--bd-track:var(--slab-track);
+  background:var(--slab);color:var(--slab-ink);border-radius:var(--r-l);padding:20px 18px 18px;display:flex;flex-direction:column;gap:16px;box-shadow:var(--shadow)}
+.next.enter{animation:rise .35s ease-out}
+@keyframes rise{from{transform:translateY(8px);opacity:.4}to{transform:none;opacity:1}}
+.next-top{display:flex;align-items:center;gap:8px;min-height:32px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--slab-ink-2)}
+.jon{font-size:12px;font-weight:700;letter-spacing:.02em;background:var(--slab-jon-bg);color:var(--slab-jon);padding:3px 9px;border-radius:99px;white-space:nowrap}
+.why-btn{margin-left:auto;display:inline-flex;align-items:center;gap:5px;background:var(--slab-2);border:0;color:var(--slab-ink);border-radius:99px;min-height:32px;padding:0 12px 0 9px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.why-btn svg{width:17px;height:17px}
+.why-btn[aria-expanded="true"]{background:var(--slab-ink);color:var(--slab)}
+.next-head{display:flex;flex-direction:column;gap:8px}
+.next-title{font-family:var(--f-display);font-stretch:110%;font-weight:800;font-size:clamp(26px,7.4vw,34px);line-height:1.08;letter-spacing:-.014em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.why{margin:0;color:var(--slab-ink-2);font-size:15.5px;line-height:1.4}
+.next .chip.rep{color:var(--slab-ink-2);background:var(--slab-2)}
+.next .bar{height:8px;background:var(--slab-track)}
+.next .bar>i{background:var(--slab-fill)}
+.prog{display:flex;flex-direction:column;gap:8px}
+.prog-l{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:500;color:var(--ink-3)}
+.next .prog-l{color:var(--slab-ink-2)}
+.next-step{margin:0;font-size:15px;color:var(--slab-ink-2)}
+.next-step b{color:var(--slab-ink);font-weight:650}
+.tmr-row{display:flex;align-items:center;gap:10px}
+.tmr{font-family:var(--f-display);font-stretch:105%;font-weight:700;font-size:24px;letter-spacing:.01em}
+.tmr-l{font-size:14px;color:var(--ink-3)}
+.next .tmr-l{color:var(--slab-ink-2)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.facts.facts-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.facts>div{background:var(--tile,var(--card));border-radius:12px;padding:10px 12px;min-width:0}
+.facts dt{font-size:12.5px;font-weight:500;color:var(--dt,var(--ink-3))}
+.facts dd{margin:2px 0 0;font-weight:650;font-size:16px;overflow-wrap:anywhere}
+.dd-sub{display:block;font-size:13px;font-weight:400;margin-top:1px}
+.next .muted{color:var(--slab-ink-2)}
+.next-actions{display:flex;flex-direction:column;gap:8px}
+.next .btn-primary{background:var(--slab-btn);color:var(--slab-btn-ink);min-height:54px}
+.tiles{display:flex;gap:8px}
+.tile{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;border:0;border-radius:var(--r-m);background:var(--card);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;padding:8px 4px;transition:opacity .12s}
+.tile svg{width:23px;height:23px}
+.tile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile:active{opacity:.6}
+.next .tile{background:var(--slab-2);color:var(--slab-ink)}
+.red-hint{background:var(--slab-2);border-radius:var(--r-m);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.red-hint p{margin:0;font-size:15px}
+.red-hint .btn{background:var(--slab-track);color:var(--slab-ink)}
+.next-skel .skel{height:22px;border-radius:6px;background:var(--slab-track)}
+.skel.w70{width:70%;height:32px}.skel.w40{width:40%}
+
+/* Warum diese Aufgabe */
+.bd{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--fl,var(--sep));padding-top:14px}
+.bd-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--bd-track,var(--fill-2))}
+.bd-bar i{display:block;height:100%}
+.seg-p{background:var(--seg-p)}.seg-u{background:var(--seg-u)}.seg-q{background:var(--seg-q)}.seg-m{background:var(--seg-m)}.seg-b{background:var(--seg-b)}
+.bd-rows{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:baseline;font-size:15px}
+.bd-rows .sw{width:10px;height:10px;border-radius:3px;transform:translateY(1px)}
+.bd-rows .d{color:var(--dt,var(--ink-3));font-size:13px;display:block}
+.bd-rows .v{font-size:14px;font-weight:600;text-align:right}
+.bd-rows .tot{grid-column:1/3;font-weight:700}
+.bd-note{margin:0;font-size:14px;color:var(--dt,var(--ink-3))}
+details.why-d{background:var(--card);border-radius:var(--r-m);padding:0 16px}
+details.why-d summary{cursor:pointer;font-weight:500;list-style:none;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+details.why-d summary::-webkit-details-marker{display:none}
+details.why-d summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+details.why-d[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+details.why-d[open]{padding-bottom:16px}
+
+/* Überfällig, laufender Timer, Zeitfenster, Machbarkeit */
+.od{position:relative;display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+.od-open{display:flex;align-items:flex-start;gap:12px;border:0;background:none;padding:0;text-align:left;cursor:pointer;color:inherit;min-width:0}
+.od-open .pb{margin-top:1px}
+.od-actions{display:flex;flex-wrap:wrap;gap:6px}
+.od-actions .btn-sm{padding:0 13px}
+.running{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:var(--r-m);padding:8px 8px 8px 16px}
+.running .running-t{flex:1;min-width:0;color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.running .tmr{font-size:17px}
+.tw{background:var(--card);border-radius:var(--r-m);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.tw-l{margin:0;font-weight:600;font-size:16px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{border:0;background:var(--card);color:var(--ink);border-radius:99px;padding:0 15px;min-height:38px;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap;flex:none}
+.tw .pill,.group .pill,.sheet .pill{background:var(--fill)}
+.pill[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.tw-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tw-row .pill{padding:0 4px;min-width:0;font-size:14.5px}
+.tw-min{width:100%;height:38px;border-radius:99px;font-size:16px;text-align:center;padding:0 4px}
+.tw-min:not(:placeholder-shown){background:var(--accent);color:var(--accent-ink)}
+.feas{background:var(--card);border-radius:var(--r-m);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.feas-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;margin:0}
+.feas-h .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.feas-0 .dot{background:var(--ok)}.feas-1 .dot{background:var(--hot)}.feas-2 .dot{background:var(--bad)}
+.feas p{margin:0;color:var(--ink-2);font-size:15px}
+.cap-bar{position:relative;height:8px;border-radius:99px;background:var(--fill-2);overflow:hidden}
+.cap-bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:inherit}
+.feas-0 .cap-bar>i{background:var(--ok)}.feas-1 .cap-bar>i{background:var(--hot)}.feas-2 .cap-bar>i{background:var(--bad)}
+.cap-leg{font-size:13px;color:var(--ink-3)}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:var(--r-m);padding:12px 16px;font-size:15px;font-weight:500;margin:0}
+.snz{margin:0;font-size:14px;color:var(--ink-3);padding-inline:2px}
+
+/* Willkommen und Leerzustände */
+.welcome{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:12px 4px 0}
+.app-icon{border-radius:22%;box-shadow:0 10px 26px rgb(43 53 196 / .3)}
+.welcome h2{font-family:var(--f-display);font-stretch:110%;font-weight:800;font-size:28px;line-height:1.12;letter-spacing:-.01em;margin:4px 0 0;text-wrap:balance}
+.welcome>p{margin:0;color:var(--ink-2);max-width:32ch}
+.feats{list-style:none;margin:10px 0 8px;padding:20px 18px;display:flex;flex-direction:column;gap:18px;text-align:left;width:100%;max-width:440px;background:var(--card);border-radius:var(--r-l)}
+.feats li{display:flex;gap:14px;align-items:flex-start}
+.fi{flex:none;width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.fi svg{width:22px;height:22px}
+.feats b{display:block;font-size:16px;font-weight:650}
+.feats li>span:last-child>span{display:block;font-size:15px;color:var(--ink-2);margin-top:1px}
+.welcome .btn{width:100%;max-width:440px}
+.wel-inst{font-size:15px;text-align:center;padding:6px 4px}
+.empty{background:var(--card);border-radius:var(--r-l);padding:30px 22px 26px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+.empty-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink-2);margin-bottom:4px}
+.empty-ic svg{width:28px;height:28px}
+.empty-ic.ok{background:var(--ok-bg);color:var(--ok)}
+.empty h2{font-family:var(--f-display);font-stretch:108%;font-weight:800;font-size:24px;line-height:1.15;margin:0;text-wrap:balance}
+.empty p{margin:0;color:var(--ink-2);max-width:36ch}
+.empty .btn{margin-top:6px}
+.empty-line{margin:0;padding:24px 20px;text-align:center;color:var(--ink-3);background:var(--card);border-radius:var(--r-m);font-size:15px}
+
+/* Alle */
+.chips-scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips-scroll::-webkit-scrollbar{display:none}
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-inline:4px;min-height:36px}
+.sort{display:flex;align-items:center;gap:4px;font-size:15px;color:var(--ink-3)}
+.sel-wrap{position:relative;display:inline-flex}
+.sel-wrap::after{content:"";position:absolute;right:4px;top:50%;width:6px;height:6px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.sort select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--accent);font-weight:600;font-size:16px;padding:6px 18px 6px 2px;cursor:pointer}
+
+/* Erledigt */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:var(--card);border-radius:var(--r-m);padding:12px 12px 11px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.stats b{font-family:var(--f-display);font-stretch:100%;font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap}
+.stats span{font-size:13px;color:var(--ink-3);line-height:1.25}
+
+/* Einstellungen: Zellen */
+.cell{position:relative;display:flex;align-items:center;gap:12px;min-height:50px;padding:11px 16px;width:100%;border:0;background:var(--card);color:var(--ink);text-align:left;font-size:17px;line-height:1.3}
+button.cell,label.cell{cursor:pointer}
+button.cell:active{background:var(--fill)}
+.cell-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.cell-sub{font-size:14px;color:var(--ink-3);font-weight:400}
+.cell-v{color:var(--ink-2);font-size:16px;font-weight:600;white-space:nowrap}
+.cell-ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);flex:none}
+.cell-ic svg{width:18px;height:18px}
+.cell-i{display:grid;place-items:center;width:24px;flex:none;color:var(--accent)}
+.cell-i svg{width:22px;height:22px}
+.cell.act{color:var(--accent);font-weight:500}
+.cell.act .cell-sub{color:var(--ink-3)}
+.cell.danger{color:var(--bad);font-weight:500;justify-content:center}
+.chev{width:8px;height:8px;border-right:2px solid var(--ink-3);border-top:2px solid var(--ink-3);transform:rotate(45deg);opacity:.7;flex:none;margin-right:3px}
+.ck{width:22px;display:grid;place-items:center;color:var(--accent);flex:none}
+.ck svg{width:20px;height:20px;stroke-width:2.4}
+.tm{border:0;background:var(--fill);border-radius:9px;height:38px;padding:0 10px;font-size:17px;color:var(--ink);min-width:0}
+.tgl,.switch input{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:99px;background:var(--fill-2);position:relative;flex:none;cursor:pointer;transition:background .2s;margin:0}
+.tgl::after,.switch input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:var(--knob);box-shadow:0 2px 5px rgb(0 0 0 / .22);transition:transform .2s}
+.tgl:checked,.switch input:checked{background:var(--accent)}
+.tgl:checked::after,.switch input:checked::after{transform:translateX(20px)}
+.switch{display:flex;gap:14px;align-items:center;justify-content:space-between;font-size:16px;cursor:pointer}
+.switch input{order:2}
+.range{display:flex;align-items:center;gap:12px}
+.range input{flex:1;min-width:0;accent-color:var(--accent)}
+.range output{font-size:15px;font-weight:600;min-width:4.5ch;text-align:right}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lbl{font-size:13px;font-weight:500;color:var(--ink-3)}
+.fac{display:flex;align-items:center;gap:16px;padding:16px}
+.fac-big{font-family:var(--f-display);font-stretch:115%;font-weight:800;font-size:40px;line-height:1;letter-spacing:-.01em;color:var(--accent);flex:none}
+.fac p{margin:0;font-weight:600;font-size:16px;display:flex;flex-direction:column;gap:3px}
+.fac-prog{display:flex;align-items:center;gap:14px;font-size:16px;padding:16px}
+.fac-dots{display:flex;gap:5px}
+.fac-dots i{width:26px;height:8px;border-radius:99px;background:var(--fill-2)}
+.fac-dots i.on{background:var(--accent)}
+.fac-new{background:var(--accent-soft);border-radius:var(--r-m);padding:16px;display:flex;flex-direction:column;gap:8px}
+.fac-new-h{margin:0;font-size:16px;font-weight:700;color:var(--accent)}
+.fac-new p{margin:0;font-size:15px}
+.fac-hint{margin:0;font-size:14px;font-weight:600;color:var(--accent)}
+.about{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px;color:var(--ink-3);font-size:13px}
+.about b{color:var(--ink-2);font-size:15px;margin-top:6px}
+.about .app-icon{box-shadow:none}
+.explain dt{font-weight:650;font-size:16px}
+.explain dd{margin:3px 0 0;color:var(--ink-2);font-size:15px}
+.explain .cell{display:block;padding:14px 16px}
+
+/* Sheets */
+.sheet{position:fixed;inset:0 0 var(--kb,0px);z-index:20;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim);animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0}}
+.sheet-panel{background:var(--bg);width:100%;max-width:600px;max-height:calc(100% - max(12px,env(safe-area-inset-top,0px) + 10px));overflow:auto;overscroll-behavior:contain;
+  border-radius:16px 16px 0 0;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  box-shadow:0 -10px 40px rgb(0 0 0 / .18);animation:sheet-up .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes sheet-up{from{transform:translateY(60px);opacity:.5}to{transform:none;opacity:1}}
+.sheet-panel:focus{outline:none}
+.sheet-grab{position:sticky;top:0;z-index:3;display:flex;flex-direction:column;background:var(--bg);touch-action:none;cursor:grab;padding-top:6px;
+  margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.handle{align-self:center;width:36px;height:5px;border-radius:3px;background:var(--fill-2)}
+.sheet-nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-height:50px}
+.sn-l{justify-self:start}.sn-r{justify-self:end}
+.sn-t{font-weight:650;font-size:17px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw}
+.nbtn{border:0;background:none;color:var(--accent);font-size:17px;padding:10px 2px;cursor:pointer;min-height:44px;white-space:nowrap}
+.nbtn.b{font-weight:700}
+.sheet-x{width:32px;height:32px;border-radius:50%;border:0;background:var(--fill-2);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;padding:0}
+.sheet-x svg{width:14px;height:14px;stroke-width:2.6}
+@media (min-width:640px){.sheet{align-items:center;padding:24px}.sheet-panel{border-radius:18px;padding-bottom:24px}}
+.form{display:flex;flex-direction:column;gap:22px;padding-top:4px}
+.fsec{display:flex;flex-direction:column;gap:8px}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+legend{padding:0 16px;margin-bottom:8px;font-size:13px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+fieldset.invalid legend{color:var(--bad)}
+fieldset.invalid>.group,.group.invalid{box-shadow:0 0 0 2px var(--bad)}
+.inp{height:44px;border:0;border-radius:var(--r-s);background:var(--fill);color:var(--ink);padding:0 12px;width:100%;min-width:0;font-size:17px}
+.inp::placeholder,.inp-cell::placeholder{color:var(--ink-3)}
+.inp-cell{display:block;height:54px;border:0;background:transparent;width:100%;font-size:17px;padding:0 16px;color:var(--ink);border-radius:var(--r-m)}
+textarea.inp-cell{height:auto;padding:14px 16px;resize:vertical;line-height:1.4}
+.inp-cell.mono{font-family:var(--f-mono);font-size:12px}
+.inp-sm{height:38px;width:6ch;padding:0 6px;text-align:center;border-radius:9px}
+.inp[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--bad)}
+.inline{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--ink-2)}
+.inline .inp{max-width:9rem}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.err{color:var(--bad);font-size:14px;font-weight:600;margin:0;padding:0 16px}
+.group .err{padding:0}
+.prio-pick{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.prio-pick button{height:44px;border-radius:9px;border:0;font-weight:700;font-size:15px;cursor:pointer;padding:0;transition:transform .12s}
+.prio-pick button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink);transform:translateY(-1px)}
+.rep-custom{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:12px;background:var(--fill)}
+.rep-custom .inp,.rep-custom .sel-sm,.rep-custom .wd-pick button{background:var(--card)}
+.sel-sm{height:38px;border:0;border-radius:9px;background:var(--fill);color:var(--ink);padding:0 8px;font-size:16px}
+.wd-pick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd-pick button{height:40px;border-radius:99px;border:0;font-size:13px;font-weight:600;cursor:pointer;padding:0}
+.wd-pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.rep-p{margin:0;font-weight:600}
+.pf-task{margin:0;font-family:var(--f-display);font-stretch:106%;font-weight:800;font-size:22px;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
+.pf-val{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.pf-val output{font-family:var(--f-display);font-stretch:115%;font-weight:800;font-size:52px;line-height:1;letter-spacing:-.01em}
+.pf-val span{font-size:15px;color:var(--ink-3)}
+#pf-range{width:100%;accent-color:var(--accent);height:32px;margin:0}
+.info{margin:0;background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:12px 14px;font-weight:600;font-size:15px}
+.info.warn{background:var(--warn-bg);color:var(--warn)}
+.proj{background:var(--accent-soft);border-radius:var(--r-m);padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.proj p{margin:0}
+.check{display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;min-height:40px}
+.chk,.check input{appearance:none;-webkit-appearance:none;width:24px;height:24px;border-radius:50%;border:1.8px solid var(--ink-3);margin:0;flex:none;display:grid;place-items:center;cursor:pointer;background:transparent}
+.chk:checked,.check input:checked{background:var(--accent);border-color:var(--accent)}
+.chk:checked::after,.check input:checked::after{content:"";width:6px;height:11px;border:solid var(--knob);border-width:0 2.2px 2.2px 0;transform:translateY(-1px) rotate(45deg)}
+.detail{display:flex;flex-direction:column;gap:16px;padding-top:2px}
+.d-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.d-head .pb{margin-top:5px}
+.d-title{font-family:var(--f-display);font-stretch:108%;font-weight:800;font-size:27px;line-height:1.12;letter-spacing:-.01em;margin:0;overflow-wrap:anywhere;text-wrap:balance}
+.detail .why{color:var(--ink-2)}
+.d-actions{display:flex;flex-direction:column;gap:8px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.steps li{position:relative;display:flex;align-items:center;gap:4px;padding-right:6px}
+.step{flex:1;display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0 6px 16px;cursor:pointer;min-width:0}
+.step span{overflow-wrap:anywhere}
+.step input:checked+span{text-decoration:line-through;color:var(--ink-3)}
+.step-x{border:0;background:none;color:var(--ink-3);width:40px;height:40px;border-radius:8px;cursor:pointer;flex:none;display:grid;place-items:center}
+.step-x svg{width:14px;height:14px}
+.step-add{position:relative;display:flex;align-items:center;gap:4px;padding-right:6px}
+.step-add .inp-cell{flex:1;min-width:0;height:52px}
+.step-plus{width:40px;height:40px;border-radius:50%;border:0;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;cursor:pointer;flex:none}
+.step-plus svg{width:18px;height:18px}
+.log{margin:0;padding:0;list-style:none}
+.log li{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:4px 6px 4px 16px;font-size:15px;color:var(--ink-2)}
+.log-v{display:flex;align-items:center;gap:4px;text-align:right;color:var(--ink)}
+.log-x{border:0;background:none;color:var(--ink-3);width:40px;height:40px;border-radius:8px;cursor:pointer;flex:none;display:grid;place-items:center}
+.log-x svg{width:14px;height:14px}
+.notes{margin:0;white-space:pre-wrap;font-size:16px;background:var(--card);border-radius:var(--r-m);padding:14px 16px;overflow-wrap:anywhere}
+
+/* Segmente Min/Std */
+.seg{display:inline-flex;background:var(--fill);border-radius:10px;padding:2px;flex:none}
+.seg button{border:0;background:none;min-height:38px;min-width:48px;padding:0 10px;border-radius:8px;font-size:15px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0 / .14)}
+.inline .seg{margin-left:2px}
+
+/* Schritte im Formular: ein Feld pro Schritt, darunter ein gleich großes Plus */
+.srow{position:relative;display:flex;align-items:center;gap:2px;padding-right:6px}
+.srow-n{width:40px;flex:none;display:grid;place-items:center;font-size:15px;font-weight:600;color:var(--ink-3);padding-left:6px}
+.srow-n svg{width:18px;height:18px;color:var(--ok);stroke-width:2.4}
+.srow .inp-cell{flex:1;min-width:0;padding-left:4px}
+.srow[data-done] .inp-cell{color:var(--ink-3);text-decoration:line-through}
+.step-new{position:relative;display:flex;align-items:center;gap:12px;height:54px;padding:0 16px 0 18px;width:100%;border:0;background:var(--card);color:var(--accent);font-size:17px;cursor:pointer;text-align:left}
+.step-new svg{width:20px;height:20px;stroke-width:2.3}
+.group>.srow+.srow::after,.group>.srow+.step-new::after{content:"";position:absolute;top:0;right:0;left:46px;height:1px;background:var(--sep);z-index:1;pointer-events:none}
+
+/* Tagesziel */
+.goal{display:flex;flex-direction:column;gap:7px}
+.goal-l{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;color:var(--ink-3);font-weight:500}
+.goal-l b{display:inline-flex;align-items:center;gap:4px;color:var(--ink);font-weight:650;white-space:nowrap}
+.goal-l b svg{width:16px;height:16px;stroke-width:2.6;color:var(--ok)}
+.goal .bar>i{background:var(--ok)}
+.next .goal-l{color:var(--slab-ink-2)}.next .goal-l b{color:var(--slab-ink)}
+.next .goal .bar{height:6px;background:var(--slab-track)}.next .goal .bar>i{background:var(--slab-ok)}
+.goal-sug{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:15px}
+.goal-sug span{flex:1 1 180px}
+
+/* Eigene Reihenfolge */
+.sec-a{border:0;background:none;padding:4px 0;color:var(--accent);font:inherit;font-family:var(--f-body);font-size:15px;font-weight:600;letter-spacing:0;cursor:pointer;white-space:nowrap}
+.ro-link{font-size:15px}
+.ro-t{margin:0;font-size:17px;font-weight:650}
+.ro{position:relative;display:flex;align-items:center;gap:10px;background:var(--card);padding:10px 4px 10px 12px}
+.ro-n{width:24px;flex:none;text-align:center;font-weight:700;font-size:15px;color:var(--ink-3)}
+.ro-h{width:48px;height:48px;flex:none;border:0;background:none;color:var(--ink-3);display:grid;place-items:center;cursor:grab;touch-action:none;border-radius:10px}
+.ro-h svg{width:22px;height:22px}
+.ro.lift{z-index:5;box-shadow:var(--shadow);border-radius:12px}
+.ro.lift .ro-h{cursor:grabbing;color:var(--accent)}
+.group.sorting{overflow:visible}
+.group>.ro+.ro::after{content:"";position:absolute;top:0;right:0;left:46px;height:1px;background:var(--sep);z-index:1;pointer-events:none}
+.ro.lift::after,.ro.lift+.ro::after{display:none}
+.jon.mine{background:var(--slab-btn);color:var(--slab-btn-ink)}
+
+/* Puffer erklärt */
+.facts>div{position:relative}
+.fact-i{border:0;background:none;padding:0;margin-left:4px;color:inherit;cursor:pointer;display:inline-grid;place-items:center;vertical-align:-3px}
+.fact-i svg{width:15px;height:15px}
+.fact-i::after{content:"";position:absolute;inset:0;border-radius:12px}
+.fact-i:focus-visible{outline:none}
+.fact-i:focus-visible::after{outline:2px solid var(--accent);outline-offset:-2px}
+.pz-big{font-family:var(--f-display);font-stretch:110%;font-weight:800;font-size:40px;line-height:1.1;padding:0 4px}
+.pz-big .st::before{width:14px;height:14px;vertical-align:5px;margin-right:10px}
+.pz-p{margin:0}
+.cell .st{min-width:72px}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:var(--toast);color:var(--toast-ink);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);width:max-content;max-width:calc(100% - 32px);font-size:15px;animation:toast-in .22s ease-out}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}}
+.toast span{padding-block:8px}
+.toast button{background:transparent;border:0;color:var(--toast-act);font-weight:700;cursor:pointer;padding:10px;border-radius:8px;white-space:nowrap}
+
+@media (prefers-reduced-motion:reduce){.next.enter,.sheet,.sheet-panel,.toast{animation:none}.bar>i,.r-fg{transition:none}.pulse{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav" aria-hidden="true"><div class="nav-in"><span class="nav-t" id="nav-t">Jetzt</span></div></header>
+<div class="app">
+  <div class="lt"><p class="lt-over" id="lt-over"></p><h1 class="lt-t" id="lt-t">Jetzt</h1></div>
+  <main class="main" id="main" role="tabpanel" aria-labelledby="lt-t"></main>
+</div>
+<button type="button" class="fab" id="fab" data-action="new" aria-label="Neue Aufgabe" title="Neue Aufgabe">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+<nav class="tabbar" aria-label="Ansichten"><div class="tabbar-in" role="tablist">
+  <button type="button" class="tb" role="tab" data-tab="jetzt" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10.2 8.3l5 3.7-5 3.7z" fill="currentColor"/></svg><span>Jetzt</span></button>
+  <button type="button" class="tb" role="tab" data-tab="alle" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.1" fill="currentColor"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor"/><circle cx="4.5" cy="18" r="1.1" fill="currentColor"/></svg><span>Alle</span><span class="count" id="cnt-open"></span></button>
+  <button type="button" class="tb" role="tab" data-tab="erledigt" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg><span>Erledigt</span></button>
+  <button type="button" class="tb" role="tab" data-tab="einstellungen" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg><span>Einstellungen</span></button>
+</div></nav>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-panel" id="sheet-panel" role="dialog" aria-modal="true" tabindex="-1">
+    <div class="sheet-grab" id="sheet-grab"><span class="handle" aria-hidden="true"></span><div class="sheet-nav" id="sheet-nav"></div></div>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+'use strict';
+
+/* ALGO:START */
+const DAY = 86400000, HOUR = 3600000;
+const DEFAULT_SETTINGS = { preset: 'ausgewogen', weights: { p: 0.45, u: 0.45, q: 0.10 }, momentum: true, windowStart: '07:00', windowEnd: '23:00', factorOn: true, factorSince: null, manual: null };
+
+function clampNum(v, lo, hi, d) { if (v === null || v === undefined || v === '') return d; v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; }
+function parseHM(s) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); if (!m || +m[1] > 23 || +m[2] > 59) return null; return +m[1] * 60 + +m[2]; }
+function startOfDay(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function addDays(day, n) { const d = new Date(day); d.setDate(d.getDate() + n); return d.getTime(); }
+function wakeMinutes(s) { let a = parseHM(s.windowStart), b = parseHM(s.windowEnd); if (a == null || b == null || b <= a) { a = 420; b = 1380; } return [a, b]; }
+function wakeLen(s) { const [a, b] = wakeMinutes(s); return (b - a) / 60; }
+function windowOf(day, s) {
+  const [a, b] = wakeMinutes(s), d = new Date(day), y = d.getFullYear(), mo = d.getMonth(), dd = d.getDate();
+  return [new Date(y, mo, dd, 0, a).getTime(), new Date(y, mo, dd, 0, b).getTime()];
+}
+
+// Wache Stunden zwischen jetzt und der Deadline. Nachts arbeitet niemand.
+function awakeHours(now, deadline, s) {
+  if (!(deadline > now)) return 0;
+  const last = startOfDay(deadline);
+  let total = 0, day = startOfDay(now), guard = 0;
+  while (day <= last && guard++ < 5000) {
+    const [ws, we] = windowOf(day, s);
+    const from = Math.max(ws, now), to = Math.min(we, deadline);
+    if (to > from) total += (to - from) / HOUR;
+    day = addDays(day, 1);
+  }
+  return total;
+}
+function deadlineMs(t) { const d = t.deadline ? Date.parse(t.deadline) : NaN; return Number.isFinite(d) ? d : Infinity; }
+
+/* Wiederkehrende Aufgaben: wann die nächste fällig ist und ab wann sie in der Liste auftaucht.
+   Regel: { unit: 'day'|'week'|'month', every, days: [Wochentage 0–6], after: ab Erledigen zählen, dom: Tag im Monat } */
+const mondayOf = t => addDays(startOfDay(t), -((new Date(t).getDay() + 6) % 7));
+const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
+function stepFrom(rule, base, k) {
+  const d = new Date(base);
+  if (rule.unit === 'day') d.setDate(d.getDate() + k * rule.every);
+  else if (rule.unit === 'week') d.setDate(d.getDate() + 7 * k * rule.every);
+  else {
+    const dom = rule.dom || d.getDate(), m = d.getMonth() + k * rule.every;
+    d.setDate(1); d.setMonth(m);
+    d.setDate(Math.min(dom, daysInMonth(d.getFullYear(), d.getMonth())));
+  }
+  return d.getTime();
+}
+// Fester Rhythmus: der erste Termin nach der bisherigen Deadline, der noch nicht vorbei ist.
+// „Ab Erledigen“: Tag des Erledigens plus Abstand, zur gewohnten Uhrzeit.
+function nextDue(rule, prevDue, doneAt, now) {
+  if (!rule || !Number.isFinite(prevDue)) return null;
+  if (rule.after) {
+    const b = new Date(doneAt), p = new Date(prevDue);
+    b.setHours(p.getHours(), p.getMinutes(), 0, 0);
+    return stepFrom({ ...rule, dom: null }, b.getTime(), 1);
+  }
+  const floor = Math.max(prevDue, now);
+  if (rule.unit === 'week' && rule.days && rule.days.length) {
+    const w0 = mondayOf(prevDue);
+    for (let i = 1; i < 4000; i++) {
+      const d = new Date(prevDue); d.setDate(d.getDate() + i);
+      const x = d.getTime(), weeks = Math.round((mondayOf(x) - w0) / (7 * DAY));
+      if (x > floor && rule.days.includes(d.getDay()) && weeks % rule.every === 0) return x;
+    }
+    return null;
+  }
+  for (let k = 1; k < 5000; k++) { const x = stepFrom(rule, prevDue, k); if (x > floor) return x; }
+  return null;
+}
+// Vorlauf: halber Abstand zum vorigen Termin, höchstens eine Woche. Tägliche tauchen erst am Tag selbst auf.
+function planStart(prevRef, due, s) {
+  const lead = Math.max(0, Math.min(7, Math.floor((due - prevRef) / DAY / 2)));
+  const day = addDays(startOfDay(due), -lead);
+  let at = windowOf(day, s)[0];
+  if (at >= due) at = windowOf(addDays(day, -1), s)[0];
+  return { at, lead };
+}
+// Geplant = noch nicht aufgetaucht. Liegt die Deadline davor (z. B. nachträglich geändert), zählt die Aufgabe sofort.
+const plannedAt = (t, now) => { const a = t.startAt ? Date.parse(t.startAt) : NaN; return a > now && deadlineMs(t) > a ? a : null; };
+
+/* Schätzfaktor: Wie lange du wirklich brauchst im Vergleich zu deiner Schätzung.
+   Gelernt aus Zeit, die du mit dem Timer misst oder nachträgst. */
+const LEARN = { need: 3, minShare: 50, minMin: 5, prior: 1, keep: 20, rLo: 0.25, rHi: 4, joinMs: 20 * 60000 };
+
+// Eine Aufgabe als Messpunkt: gemessene Minuten und der Fortschritt, der in dieser Zeit entstanden ist.
+function taskSample(t, since) {
+  // Nur geratene Schätzungen zählen. Eine aus früheren Messungen übernommene ist keine Schätzung.
+  if (t.estimateGuessed || t.origMeasured || !(t.estimateOrigMin > 0)) return null;
+  let M = 0, D = 0, prevP = null, lastTimed = null, last = 0;
+  for (const e of t.timeLog) {
+    const at = Date.parse(e.at), from = e.from != null ? e.from : prevP, counts = !(since && at < since);
+    if (counts && e.minutes > 0 && from != null) {
+      M += e.minutes; D += Math.max(0, e.progressAfter - from); lastTimed = last = at;
+    } else if (counts && e.minutes === 0 && lastTimed != null && at - lastTimed <= LEARN.joinMs && prevP != null) {
+      // Fortschritt, den du direkt nach einer gemessenen Sitzung einträgst, gehört noch zu ihr.
+      D += Math.max(0, e.progressAfter - prevP); lastTimed = last = at;
+    } else lastTimed = null;
+    prevP = e.progressAfter;
+  }
+  if (!M) return null;
+  D = Math.min(100, D);
+  const planned = t.estimateOrigMin * D / 100;
+  const r = planned > 0 ? Math.min(LEARN.rHi, Math.max(LEARN.rLo, M / planned)) : null;
+  return { id: t.id, title: t.title, done: !!t.completedAt, M, D, E: t.estimateOrigMin, r, w: D / 100, at: last,
+    ok: r != null && D >= LEARN.minShare && M >= LEARN.minMin };
+}
+
+// Gewichtetes Mittel auf der log-Skala, leicht Richtung 1 gezogen, solange wenig Daten da sind.
+function learnFactor(tasks, s) {
+  const since = s && s.factorSince ? Date.parse(s.factorSince) || 0 : 0;
+  const all = tasks.map(t => taskSample(t, since)).filter(Boolean);
+  const samples = all.filter(x => x.ok).sort((a, b) => b.at - a.at).slice(0, LEARN.keep);
+  const partial = all.filter(x => !x.ok && !x.done).sort((a, b) => b.D - a.D);
+  const n = samples.length, ready = n >= LEARN.need;
+  let F = null;
+  if (ready) {
+    const sw = samples.reduce((a, x) => a + x.w, 0), sl = samples.reduce((a, x) => a + x.w * Math.log(x.r), 0);
+    F = Math.round(Math.min(3, Math.max(0.5, Math.exp(sl / (sw + LEARN.prior)))) * 20) / 20;
+  }
+  return { n, need: LEARN.need, ready, F, Fa: ready && (F < 0.95 || F > 1.05) ? F : 1, samples, partial };
+}
+
+// Der Faktor gilt für geschätzte Aufgaben. Eine Schätzung, die du aus deiner Messung übernommen hast, gilt so, wie sie ist.
+function factorFor(t, ctx) { return ctx.F && ctx.F !== 1 && !t.estimateMeasured && !t.estimateGuessed ? ctx.F : 1; }
+
+/* Tagesziel: wie viel du dir pro Tag für eine Aufgabe vornimmst (Schritte, Prozent oder Minuten).
+   Ist es für heute geschafft, macht die Aufgabe Platz, damit die nächste drankommt. */
+function goalState(t, now) {
+  const g = t.goal; if (!g || t.completedAt) return null;
+  const d0 = startOfDay(now);
+  let have = 0, need = g.n;
+  if (g.unit === 'steps') {
+    have = t.steps.filter(x => x.done && x.doneAt && Date.parse(x.doneAt) >= d0).length;
+    need = Math.min(need, have + t.steps.filter(x => !x.done).length);
+  } else if (g.unit === 'pct') {
+    have = t.day && t.day.at === d0 ? Math.max(0, t.progress - t.day.p0) : 0;
+    need = Math.min(need, have + 100 - t.progress);
+  } else have = t.timeLog.reduce((a, e) => a + (Date.parse(e.at) >= d0 ? e.minutes : 0), 0);
+  return { unit: g.unit, n: g.n, need, have, met: need > 0 && have >= need, over: t.goalOver === d0 };
+}
+
+function analyze(t, ctx) {
+  const { now, s, windowH } = ctx;
+  const w = s.weights;
+  const f = factorFor(t, ctx);
+  const Rraw = Math.max(0, t.estimateMin / 60 * (1 - t.progress / 100));
+  const R = Rraw * f;
+  const P = (t.priority - 1) / 9;
+  const m = { id: t.id, R, Rraw, f, P, U: 0, L: null, N: null, Q: 0, M: 0, T: null, slackH: null, load: null, days: null, pace: null, status: 'none', jon: false, weeks: 0 };
+  const dl = deadlineMs(t);
+  if (dl === Infinity) {
+    m.weeks = Math.max(0, (now - Date.parse(t.createdAt)) / (7 * DAY)) || 0;
+    m.U = Math.min(0.10 + 0.02 * m.weeks, 0.40);
+  } else if (dl <= now) {
+    m.U = 1.2; m.status = 'overdue';
+  } else {
+    const T = awakeHours(now, dl, s);
+    m.T = T; m.slackH = T - R; m.days = (dl - now) / DAY;
+    m.load = T > 0 ? R / T : (R > 0 ? Infinity : 0);
+    m.pace = T > 0 ? R / (T / wakeLen(s)) : Infinity;
+    m.L = m.load >= 1 ? 1 : m.load / (m.load + 0.1);   // Anteil der Wachzeit, den die Aufgabe braucht
+    m.N = 1 / (1 + m.days);                           // Nähe der Deadline
+    if (m.slackH < 0) { m.U = 1; m.status = 'red'; }
+    else {
+      m.U = 1 - (1 - m.L) * (1 - m.N);
+      m.status = m.load >= 0.25 ? 'orange' : m.load >= 0.10 ? 'yellow' : 'green';
+    }
+    // Jetzt oder nie: nach einer Stunde (bzw. dem Zeitfenster) mit etwas anderem bliebe weniger als eine Stunde Puffer.
+    const B = windowH != null ? windowH : 1;
+    m.jon = R > 0 && R <= B && m.slackH >= 0 && T - B < R + 1;
+  }
+  m.Q = R <= 0.25 ? 1 : R >= 2 ? 0 : (2 - R) / 1.75;
+  m.M = s.momentum && t.progress > 0 && t.progress < 100 ? 1 : 0;
+  m.parts = { p: w.p * P, u: w.u * m.U, q: w.q * m.Q, m: 0.05 * m.M };
+  m.bonus = windowH != null && R <= windowH ? 15 : 0;
+  m.score = 100 * (m.parts.p + m.parts.u + m.parts.q + m.parts.m) + m.bonus;
+  m.goal = goalState(t, now);
+  return m;
+}
+
+function rank(tasks, ctx, prevTopId) {
+  const open = tasks.filter(t => !t.completedAt);
+  const ms = new Map(open.map(t => [t.id, analyze(t, ctx)]));
+  const isSnoozed = t => t.snoozedUntil && Date.parse(t.snoozedUntil) > ctx.now;
+  const isPlanned = t => plannedAt(t, ctx.now) != null;
+  // Tagesziel geschafft: die Aufgabe pausiert bis morgen. Ist die Deadline zu knapp, bleibt sie trotzdem drin.
+  const isResting = t => {
+    const m = ms.get(t.id), g = m.goal;
+    return !!g && g.met && !g.over && !t.timerStart && !m.jon && m.status !== 'red' && m.status !== 'overdue';
+  };
+  const cand = open.filter(t => !isSnoozed(t) && !isPlanned(t) && !isResting(t));
+  const tie = (a, b) => (deadlineMs(a) - deadlineMs(b)) || (b.priority - a.priority) || (Date.parse(a.createdAt) - Date.parse(b.createdAt)) || 0;
+  const jon = cand.filter(t => ms.get(t.id).jon).sort(tie);
+  const rest = cand.filter(t => !ms.get(t.id).jon).sort((a, b) => (ms.get(b.id).score - ms.get(a.id).score) || tie(a, b));
+  // Stabilität: die bisherige Empfehlung bleibt, bis eine andere mindestens 5 Punkte vorne liegt.
+  if (!jon.length && prevTopId) {
+    const i = rest.findIndex(t => t.id === prevTopId);
+    if (i > 0 && ms.get(rest[0].id).score - ms.get(rest[i].id).score < 5) rest.unshift(rest.splice(i, 1)[0]);
+  }
+  let order = jon.concat(rest), manual = false;
+  const autoTop = order[0] ? order[0].id : null;
+  // Eigene Reihenfolge für heute: Aufgaben, die du sortiert hast, stehen in deiner Reihenfolge.
+  // Neue Aufgaben behalten den Platz, den NextUp ihnen gibt.
+  if (ctx.manual && ctx.manual.length) {
+    const pos = new Map(ctx.manual.map((id, i) => [id, i]));
+    const known = order.filter(t => pos.has(t.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id));
+    let k = 0;
+    const mixed = order.map(t => pos.has(t.id) ? known[k++] : t);
+    manual = mixed.some((t, i) => t !== order[i]);
+    order = mixed;
+  }
+  return { order, ms, open, manual, autoTop, snoozed: open.filter(t => isSnoozed(t) && !isPlanned(t)),
+    resting: open.filter(t => isResting(t) && !isSnoozed(t) && !isPlanned(t)),
+    planned: open.filter(isPlanned).sort((a, b) => plannedAt(a, ctx.now) - plannedAt(b, ctx.now)) };
+}
+
+function feasibility(open, ctx, ms) {
+  const { now, s } = ctx;
+  const list = open.filter(t => { const d = deadlineMs(t); return d !== Infinity && d > now; }).sort((a, b) => deadlineMs(a) - deadlineMs(b));
+  if (!list.length) return null;
+  let cum = 0;
+  const pts = list.map(t => {
+    cum += ms.get(t.id).R;
+    const dl = deadlineMs(t), T = awakeHours(now, dl, s);
+    const load = T > 0 ? cum / T : (cum > 0 ? Infinity : 0);
+    return { dl, cum, T, load, level: cum > T + 1e-9 ? 2 : load >= 0.25 ? 1 : 0 };
+  });
+  const level = Math.max(...pts.map(p => p.level));
+  const pt = pts.filter(p => p.level === level).reduce((a, b) => (b.load > a.load ? b : a));
+  pt.pace = pt.T > 0 ? pt.cum / (pt.T / wakeLen(s)) : Infinity;
+  return { level, pt };
+}
+/* ALGO:END */
+
+const PRESETS = {
+  ausgewogen: { p: 0.45, u: 0.45, q: 0.10, label: 'Ausgewogen' },
+  deadline: { p: 0.30, u: 0.60, q: 0.10, label: 'Deadline-Fokus' },
+  wichtigkeit: { p: 0.60, u: 0.30, q: 0.10, label: 'Wichtigkeit' },
+};
+const LS_KEY = 'nextup:v1';
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const nf1 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+// Stunden im Formular mit zwei Stellen, sonst würde aus 15 min „0,3 h“ und damit 18 min.
+const nfHours = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2, useGrouping: false });
+const nf2 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const $ = (sel, root = document) => root.querySelector(sel);
+const pad = n => String(n).padStart(2, '0');
+const iso = () => new Date().toISOString();
+const clone = o => JSON.parse(JSON.stringify(o));
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const newId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const sid = () => 's' + Math.random().toString(36).slice(2, 10);
+const pct = w => Math.round(w * 100) + ' %';
+const sumLog = t => t.timeLog.reduce((a, e) => a + e.minutes, 0);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const stepPct = steps => steps.length ? Math.round(steps.filter(x => x.done).length / steps.length * 100) : null;
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ohne Speicher */ } };
+const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+const ICON_STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
+
+/* ---------- Daten normalisieren ---------- */
+function isoOrNull(v) { const n = Date.parse(v); return v && Number.isFinite(n) ? new Date(n).toISOString() : null; }
+function normTask(r, id) {
+  r = r && typeof r === 'object' ? r : {};
+  const est = Math.round(clampNum(r.estimateMin, 1, 60000, 30));
+  const cleanId = String(id || r.id || '').replace(/[^A-Za-z0-9_\-~:@+]/g, '').slice(0, 64);
+  return {
+    id: cleanId || newId(),
+    title: String(r.title || '').trim().slice(0, 200) || 'Ohne Titel',
+    notes: String(r.notes || '').slice(0, 4000),
+    priority: Math.round(clampNum(r.priority, 1, 10, 5)),
+    deadline: isoOrNull(r.deadline),
+    estimateMin: est,
+    estimateOrigMin: Math.round(clampNum(r.estimateOrigMin, 1, 60000, est)),
+    estimateGuessed: !!r.estimateGuessed,
+    estimateMeasured: !!r.estimateMeasured,
+    origMeasured: !!r.origMeasured,
+    progress: Math.round(clampNum(r.progress, 0, 100, 0)),
+    steps: (Array.isArray(r.steps) ? r.steps : [])
+      .map(x => x && typeof x === 'object' ? { id: String(x.id || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 24) || sid(), t: String(x.t || '').trim().slice(0, 140), done: !!x.done, doneAt: x.done ? isoOrNull(x.doneAt) : null } : null)
+      .filter(x => x && x.t).slice(0, 30),
+    timeLog: (Array.isArray(r.timeLog) ? r.timeLog : [])
+      .map(e => e && typeof e === 'object' ? { at: isoOrNull(e.at), minutes: Math.round(clampNum(e.minutes, 0, 1440, 0)),
+        from: e.from == null ? null : Math.round(clampNum(e.from, 0, 100, 0)), progressAfter: Math.round(clampNum(e.progressAfter, 0, 100, 0)) } : null)
+      .filter(e => e && e.at).slice(-200),
+    timerStart: isoOrNull(r.timerStart),
+    timerFrom: r.timerStart && r.timerFrom != null ? Math.round(clampNum(r.timerFrom, 0, 100, 0)) : null,
+    snoozedUntil: isoOrNull(r.snoozedUntil),
+    createdAt: isoOrNull(r.createdAt) || iso(),
+    completedAt: isoOrNull(r.completedAt),
+    skipped: !!r.skipped && !!r.completedAt,
+    repeat: normRepeat(r.repeat),
+    seriesId: safeId(r.seriesId),
+    spawnedId: safeId(r.spawnedId),
+    startAt: isoOrNull(r.startAt),
+    goal: normGoal(r.goal),
+    // Fortschritt zu Beginn des Tages, für das Tagesziel in Prozent.
+    day: r.day && typeof r.day === 'object' && Number.isFinite(+r.day.at) && +r.day.at > 0 ? { at: +r.day.at, p0: Math.round(clampNum(r.day.p0, 0, 100, 0)) } : null,
+    goalOver: Number.isFinite(+r.goalOver) && +r.goalOver > 0 ? +r.goalOver : null,
+  };
+}
+const safeId = v => String(v || '').replace(/[^A-Za-z0-9_\-~:@+]/g, '').slice(0, 64) || null;
+const GOAL_MAX = { steps: 30, pct: 100, min: 1440 };
+function normGoal(g) {
+  if (!g || typeof g !== 'object' || !has(GOAL_MAX, g.unit)) return null;
+  const n = Math.round(clampNum(g.n, 1, GOAL_MAX[g.unit], 0));
+  return n ? { unit: g.unit, n } : null;
+}
+function normRepeat(r) {
+  if (!r || typeof r !== 'object' || !['day', 'week', 'month'].includes(r.unit)) return null;
+  const after = !!r.after;
+  const days = r.unit === 'week' && !after && Array.isArray(r.days) ? [...new Set(r.days.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : [];
+  return { unit: r.unit, every: Math.round(clampNum(r.every, 1, 365, 1)), days, after, dom: r.unit === 'month' && !after ? Math.round(clampNum(r.dom, 1, 31, 0)) || null : null };
+}
+// Ältere Versionen (v < 2) hatten ein anderes Zeitfenster für die Tageskapazität; das wird nicht übernommen.
+function normSettings(r, keepWindow) {
+  r = r && typeof r === 'object' ? r : {};
+  const s = clone(DEFAULT_SETTINGS);
+  s.preset = has(PRESETS, r.preset) || r.preset === 'eigene' ? r.preset : 'ausgewogen';
+  if (s.preset === 'eigene') {
+    const w = r.weights && typeof r.weights === 'object' ? r.weights : {};
+    s.weights = { p: clampNum(w.p, 0, 1, 0.45), u: clampNum(w.u, 0, 1, 0.45), q: clampNum(w.q, 0, 1, 0.10) };
+  } else {
+    const p = PRESETS[s.preset]; s.weights = { p: p.p, u: p.u, q: p.q };
+  }
+  s.momentum = r.momentum !== false;
+  s.factorOn = r.factorOn !== false;
+  s.factorSince = isoOrNull(r.factorSince);
+  const mo = r.manual;
+  s.manual = mo && typeof mo === 'object' && Number.isFinite(+mo.at) && Array.isArray(mo.ids)
+    ? { at: +mo.at, ids: mo.ids.map(safeId).filter(Boolean).slice(0, 500) } : null;
+  if (keepWindow !== false) {
+    const a = parseHM(r.windowStart), b = parseHM(r.windowEnd);
+    if (a != null && b != null && b > a) { s.windowStart = r.windowStart; s.windowEnd = r.windowEnd; }
+  }
+  return s;
+}
+
+/* ---------- Zustand ---------- */
+const S = {
+  settings: normSettings(null), tasks: new Map(), mode: 'loading', ready: false, note: null,
+  view: 'jetzt', windowMin: null, sort: 'score', filter: 'open', topId: null, lastTop: null, showWhy: false, dirty: false,
+};
+{ const v = lsGet('nextup:view'); if (['jetzt', 'alle', 'erledigt', 'einstellungen'].includes(v)) S.view = v; }
+S.facSeen = parseFloat(lsGet('nextup:factorSeen'));
+const ctx = () => {
+  const all = [...S.tasks.values()], fi = learnFactor(all, S.settings);
+  const now = Date.now(), mo = S.settings.manual;
+  return { now, all, s: S.settings, windowH: S.windowMin ? S.windowMin / 60 : null, fi, F: S.settings.factorOn && fi.ready ? fi.Fa : 1,
+    manual: mo && mo.at === startOfDay(now) ? mo.ids : null };
+};
+function markFactorSeen(F) { S.facSeen = F; lsSet('nextup:factorSeen', String(F)); }
+function clearFactorSeen() { S.facSeen = NaN; try { localStorage.removeItem('nextup:factorSeen'); } catch (e) { /* egal */ } }
+
+/* ---------- Speichern: privater db-Bereich, sonst Browser ---------- */
+let DBX = null;
+const pending = new Map();
+let inflight = 0; const waiters = [];
+const acquireSlot = () => inflight < 4 ? (inflight++, Promise.resolve()) : new Promise(r => waiters.push(r));
+const releaseSlot = () => { const w = waiters.shift(); if (w) w(); else inflight--; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const DEL = {};
+
+function queueWrite(key, ref, body) {
+  let e = pending.get(key);
+  if (!e) { e = { ref, next: undefined, running: false }; pending.set(key, e); }
+  e.next = body === null ? DEL : body;
+  if (!e.running) flush(key, e);
+}
+async function flush(key, e) {
+  e.running = true;
+  while (e.next !== undefined) {
+    const body = e.next; e.next = undefined;
+    await acquireSlot();
+    try { await writeOnce(e.ref, body); }
+    catch (err) {
+      if (err && err.code === 'unavailable') {
+        await sleep(400 + Math.random() * 800);
+        try { await writeOnce(e.ref, body); } catch (err2) { writeFailed(err2); }
+      } else writeFailed(err);
+    } finally { releaseSlot(); }
+  }
+  pending.delete(key);
+}
+const writeOnce = (ref, body) => body === DEL ? ref.delete() : ref.set(body);
+function writeFailed(err) {
+  const code = err && err.code;
+  if (code === 'invalid_argument' || code === 'not_granted') { S.note = 'readonly'; toast('Änderung nicht gespeichert: Du kannst diese Liste hier nur ansehen.'); }
+  else if (code === 'quota_exceeded') toast('Der Speicher ist voll. Lösch ein paar erledigte Aufgaben, dann klappt es wieder.');
+  else if (code === 'resource_exhausted') toast('Gerade zu viele Änderungen auf einmal. Warte kurz und versuch es nochmal.');
+  else { S.note = 'error'; toast('Änderung konnte nicht gespeichert werden. Prüf deine Verbindung.'); }
+  renderAll(false);
+}
+
+let localTimer = null;
+function saveLocalNow() {
+  clearTimeout(localTimer); localTimer = null;
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 2, settings: S.settings, tasks: [...S.tasks.values()] })); }
+  catch (e) { toast('Speichern auf diesem Gerät nicht möglich. Exportier ein Backup in den Einstellungen.'); }
+}
+function saveLocalSoon() { clearTimeout(localTimer); localTimer = setTimeout(saveLocalNow, 150); }
+addEventListener('pagehide', () => { if (localTimer) saveLocalNow(); });
+
+function persistTask(t) {
+  if (S.mode === 'db') queueWrite('task:' + t.id, DBX.col.doc(t.id), clone(t));
+  else if (S.mode === 'local') saveLocalSoon();
+}
+function persistDelete(id) {
+  if (S.mode === 'db') queueWrite('task:' + id, DBX.col.doc(id), null);
+  else if (S.mode === 'local') saveLocalSoon();
+}
+function persistSettings() {
+  if (S.mode === 'db') queueWrite('settings', DBX.prof, { settings: clone(S.settings), v: 2 });
+  else if (S.mode === 'local') saveLocalSoon();
+}
+
+async function initStorage() {
+  let db = null, uid = null;
+  try {
+    if (window.claude && typeof window.claude.use === 'function') {
+      const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      db = d; uid = u ? await u.id() : null;
+    }
+  } catch (e) { db = null; }
+  if (db && uid) startDb(db, uid); else startLocal();
+}
+// Frühere Testversionen konnten Beispielaufgaben anlegen. Die werden beim Laden entfernt.
+const isRealTask = r => !(r && typeof r === 'object' && r.demo);
+const purged = new Set();
+function startLocal() {
+  S.mode = 'local';
+  let dropped = false;
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const d = JSON.parse(raw), list = Array.isArray(d && d.tasks) ? d.tasks : [], real = list.filter(isRealTask);
+      dropped = real.length !== list.length;
+      S.settings = normSettings(d && d.settings, d && d.v === 2);
+      S.tasks = new Map(real.map(r => { const t = normTask(r, r && r.id); return [t.id, t]; }));
+    }
+  } catch (e) { /* leer starten */ }
+  S.ready = true;
+  if (dropped) saveLocalSoon();
+  renderAll(true);
+}
+function startDb(db, uid) {
+  S.mode = 'db';
+  let prof, col;
+  try { prof = db.doc('data/users/' + uid + '/profile'); col = prof.collection('tasks'); }
+  catch (e) { startLocal(); return; }
+  DBX = { prof, col };
+  renderAll(true);
+  const timer = setTimeout(() => { if (!S.confirmed) { S.note = 'slow'; renderAll(false); } }, 10000);
+  const fail = err => { clearTimeout(timer); S.ready = true; S.note = err && err.code === 'revoked' ? 'readonly' : 'error'; renderAll(false); };
+  prof.onSnapshot(snap => {
+    if (pending.has('settings')) return;
+    const d = snap.exists ? snap.data() : null;
+    S.settings = normSettings(d && d.settings, !!d && d.v === 2);
+    renderAll(false);
+  }, fail);
+  col.onSnapshot(snap => {
+    const next = new Map();
+    for (const d of snap.docs) {
+      if (pending.has('task:' + d.id)) continue;
+      const data = d.data();
+      if (!isRealTask(data)) { if (!purged.has(d.id)) { purged.add(d.id); queueWrite('task:' + d.id, col.doc(d.id), null); } continue; }
+      next.set(d.id, normTask(data, d.id));
+    }
+    for (const k of pending.keys()) {
+      if (!k.startsWith('task:')) continue;
+      const id = k.slice(5), local = S.tasks.get(id);
+      if (local) next.set(id, local);
+    }
+    S.tasks = next;
+    S.ready = true;
+    if (!snap.metadata.fromCache) { S.confirmed = true; clearTimeout(timer); if (S.note === 'slow') S.note = null; }
+    renderAll(false);
+  }, fail);
+}
+
+/* ---------- Formatierung ---------- */
+function fmtH(h) {
+  if (!Number.isFinite(h)) return '–';
+  // Ab einer Stunde auf 5 Minuten gerundet, sonst stünde da „4 h 1 min“.
+  let min = Math.max(0, Math.round(h * 60));
+  if (min < 60) return min + ' min';
+  min = Math.round(min / 5) * 5;
+  const hh = Math.floor(min / 60), mm = min % 60;
+  return mm ? `${hh} h ${mm} min` : `${hh} h`;
+}
+const fmtClock = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+function fmtElapsed(ms) {
+  const sec = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+  return h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+function fmtWhen(t, now) {
+  const dd = Math.round((startOfDay(t) - startOfDay(now)) / DAY), d = new Date(t), c = fmtClock(t);
+  if (dd === 0) return 'heute ' + c;
+  if (dd === 1) return 'morgen ' + c;
+  if (dd === -1) return 'gestern ' + c;
+  if (dd > 1 && dd < 7) return WD[d.getDay()] + ' ' + c;
+  return `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}. ${c}`;
+}
+function fmtDeadline(t, now) {
+  if (t <= now) {
+    const h = (now - t) / HOUR;
+    return 'überfällig seit ' + (h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' Tagen');
+  }
+  const dd = Math.round((startOfDay(t) - startOfDay(now)) / DAY);
+  if (dd < 7) return fmtWhen(t, now);
+  const d = new Date(t);
+  return `in ${dd} Tagen · ${d.getDate()}.${d.getMonth() + 1}.`;
+}
+// Puffer in Wachzeit. Ab einem ganzen Wachtag zählt die App in Tagen.
+function fmtSlack(m, s) {
+  const wl = wakeLen(s);
+  if (m.slackH < wl) return fmtH(m.slackH);
+  const n = nf1.format(m.slackH / wl);
+  return n + (n === '1' ? ' Tag' : ' Tage');
+}
+const fmtPace = p => Number.isFinite(p) ? nf1.format(p) + ' h pro Tag' : '–';
+const fmtShare = l => l < 0.01 ? 'unter 1 %' : Math.round(l * 100) + ' %';
+const fmtDays = d => d < 1 ? fmtH(d * 24) : nf1.format(d) + (nf1.format(d) === '1' ? ' Tag' : ' Tagen');
+const nfF = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+const fmtF = F => '×' + nfF.format(Math.round(F * 100) / 100);
+function factorSentence(F) {
+  if (F > 1.05) return `Du brauchst meist etwa ${Math.round((F - 1) * 100)} % länger als geschätzt.`;
+  if (F < 0.95) return `Du brauchst meist etwa ${Math.round((1 - F) * 100)} % weniger Zeit als geschätzt.`;
+  return 'Deine Schätzungen passen ziemlich genau.';
+}
+// „Geschätzt“ in den Fakten: deine Zahl, darunter was NextUp mit Faktor daraus macht.
+function estFactHTML(t, m) {
+  let sub = '';
+  if (t.estimateGuessed) sub = '(nicht geschätzt)';
+  else if (m && m.f !== 1) sub = `realistisch ~${fmtH(t.estimateMin / 60 * m.f)}`;
+  else if (t.estimateMeasured) sub = 'aus deiner Messung';
+  return fmtH(t.estimateMin / 60) + (sub ? ` <span class="muted dd-sub">${sub}</span>` : '');
+}
+
+/* Wiederholung in Worten */
+const WDL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const isWorkdays = days => days.length === 5 && [1, 2, 3, 4, 5].every(d => days.includes(d));
+const joinDe = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1] : a[0] || '';
+const unitWord = (u, n) => ({ day: n === 1 ? 'Tag' : 'Tage', week: n === 1 ? 'Woche' : 'Wochen', month: n === 1 ? 'Monat' : 'Monate' }[u]);
+function repeatShort(r) {
+  if (!r) return '';
+  const n = r.every;
+  if (r.after) return `${n} ${unitWord(r.unit, n)} nach Erledigen`;
+  if (r.unit === 'day') return n === 1 ? 'täglich' : `alle ${n} Tage`;
+  if (r.unit === 'week') {
+    const base = isWorkdays(r.days) ? 'werktags' : WEEK_ORDER.filter(d => r.days.includes(d)).map(d => WD[d]).join(', ');
+    return n === 1 ? (base || 'wöchentlich') : `alle ${n} Wochen${base ? ' · ' + base : ''}`;
+  }
+  return n === 1 ? 'monatlich' : `alle ${n} Monate`;
+}
+function repeatSentence(r, dl) {
+  const d = new Date(dl), n = r.every;
+  const time = d.getHours() === 23 && d.getMinutes() === 59 ? '' : ` um ${fmtClock(dl)}`;
+  if (r.after) return `Jeweils ${n} ${unitWord(r.unit, n)} nach dem Erledigen${time}.`;
+  if (r.unit === 'day') return `${n === 1 ? 'Jeden Tag' : `Alle ${n} Tage`}${time}.`;
+  if (r.unit === 'week') {
+    const days = r.days.length ? r.days : [d.getDay()];
+    if (isWorkdays(days)) return `${n === 1 ? 'Werktags' : `Alle ${n} Wochen werktags`} (Mo bis Fr)${time}.`;
+    const names = joinDe(WEEK_ORDER.filter(x => days.includes(x)).map(x => days.length > 1 ? WD[x] : WDL[x]));
+    return `${n === 1 ? 'Jeden' : `Alle ${n} Wochen am`} ${names}${time}.`;
+  }
+  return `${n === 1 ? 'Jeden Monat' : `Alle ${n} Monate`} am ${r.dom || d.getDate()}.${time ? time + '.' : ''}`;
+}
+const leadText = lead => lead === 0 ? 'am Tag selbst' : lead === 1 ? '1 Tag vorher' : `${lead} Tage vorher`;
+const prioCls = p => p <= 3 ? 'lo' : p <= 6 ? 'mid' : p <= 8 ? 'hi' : 'top';
+const prioLabel = p => p <= 3 ? 'nice to have' : p <= 6 ? 'normal' : p <= 8 ? 'wichtig' : 'kritisch';
+function ageText(t, now) {
+  const d = Math.floor((now - Date.parse(t.createdAt)) / DAY);
+  if (d < 1) return 'heute';
+  if (d === 1) return '1 Tag';
+  if (d < 14) return d + ' Tagen';
+  return Math.floor(d / 7) + ' Wochen';
+}
+function chipOf(m, s) {
+  switch (m.status) {
+    case 'green': return ['ok', 'Puffer ' + fmtSlack(m, s)];
+    case 'yellow': return ['warn', 'Puffer ' + fmtSlack(m, s)];
+    case 'orange': return ['hot', 'Puffer ' + fmtSlack(m, s)];
+    case 'red': return ['bad', 'nicht mehr schaffbar'];
+    case 'overdue': return ['over', 'überfällig'];
+    default: return ['none', 'ohne Deadline'];
+  }
+}
+function reasons(t, m, now, s) {
+  const groups = [], u = [];
+  if (m.status === 'none') u.push(m.weeks >= 1 ? `ohne Deadline, liegt seit ${ageText(t, now)}` : 'ohne Deadline');
+  else {
+    const dl = deadlineMs(t);
+    u.push(m.status === 'overdue' ? fmtDeadline(dl, now) : 'fällig ' + fmtDeadline(dl, now));
+    if (m.status === 'red') u.push('mehr Arbeit als Wachzeit bis dahin');
+    else if (m.status !== 'overdue') u.push(m.R >= 1 && m.days >= 1 ? `~${fmtPace(m.pace)} nötig` : `Puffer ${fmtSlack(m, s)}`);
+  }
+  groups.push({ w: m.parts.u, items: u });
+  groups.push({ w: m.parts.p, items: [`Prio ${t.priority} · ${prioLabel(t.priority)}`] });
+  if (m.Q > 0) groups.push({ w: m.parts.q, items: [m.R <= 0.25 ? `in ${fmtH(m.R)} erledigt` : `nur noch ${fmtH(m.R)}`] });
+  if (m.M) groups.push({ w: m.parts.m, items: [t.progress === 50 ? 'schon halb fertig' : t.progress > 50 ? `schon ${t.progress} % fertig` : `zu ${t.progress} % angefangen`] });
+  if (m.bonus) groups.push({ w: 0.15, items: ['passt in deine freie Zeit'] });
+  groups.sort((a, b) => b.w - a.w);
+  return groups.flatMap(g => g.items).slice(0, 3);
+}
+
+/* ---------- Bausteine ---------- */
+const svgI = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  prog: svgI('<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="M12 16.5l3.6-4.2"/>'),
+  check: svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  later: svgI('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  edit: svgI('<path d="M4.5 19.5h4l10-10-4-4-10 10z"/><path d="M13 7l4 4"/>'),
+  skip: svgI('<path d="M5 6.5l6.5 5.5L5 17.5z"/><path d="M12.5 6.5L19 12l-6.5 5.5z"/>'),
+  show: svgI('<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
+  up: svgI('<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13.5V19h14v-5.5"/>'),
+  down: svgI('<path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 13.5V19h14v-5.5"/>'),
+  help: svgI('<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.6a2.4 2.4 0 0 1 4.6.9c0 1.6-2.3 1.9-2.3 3.4"/><path d="M12 17h.01"/>'),
+  info: svgI('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>'),
+  next: svgI('<path d="M4.5 12h13M12.5 6.5L18 12l-5.5 5.5"/>'),
+  glass: svgI('<path d="M7 3.5h10M7 20.5h10"/><path d="M8 3.5V6c0 2.3 4 3.6 4 6s-4 3.7-4 6v2.5M16 3.5V6c0 2.3-4 3.6-4 6s4 3.7 4 6v2.5"/>'),
+  watch: svgI('<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3h4M17.5 7.5L19 6"/>'),
+  x: svgI('<path d="M6 6l12 12M18 6L6 18"/>'),
+  plus: svgI('<path d="M12 5v14M5 12h14"/>'),
+  grip: svgI('<path d="M5 8h14M5 12h14M5 16h14"/>'),
+  top: svgI('<path d="M12 19V7M6.5 12.5L12 7l5.5 5.5"/><path d="M5 4h14"/>'),
+  phone: svgI('<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18.5h2"/>'),
+  sort: svgI('<path d="M8 5v14M4.5 8.5L8 5l3.5 3.5"/><path d="M16 19V5M12.5 15.5L16 19l3.5-3.5"/>'),
+};
+let iconN = 0;
+function appIconSVG(size) {
+  const id = 'ai' + (++iconN);
+  return `<svg class="app-icon" viewBox="0 0 88 88" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A6BFF"/><stop offset="1" stop-color="#2B35C4"/></linearGradient></defs>
+    <rect width="88" height="88" rx="20" fill="url(#${id})"/><rect x="20" y="22" width="48" height="14" rx="7" fill="#FFFFFF"/><path d="M27 25.6l7 3.4-7 3.4z" fill="#2B35C4"/>
+    <rect x="20" y="42" width="36" height="9" rx="4.5" fill="#FFFFFF" fill-opacity=".55"/><rect x="20" y="57" width="26" height="9" rx="4.5" fill="#FFFFFF" fill-opacity=".3"/></svg>`;
+}
+const pbHTML = p => `<span class="pb pb-${prioCls(p)}" aria-label="Priorität ${p}">${p}</span>`;
+const chipHTML = (m, s) => { const [c, l] = chipOf(m, s); return `<span class="chip ${c}">${esc(l)}</span>`; };
+const runningSince = t => t.timerStart ? Date.parse(t.timerStart) : null;
+const repChipHTML = t => t.repeat ? `<span class="chip rep">↻ ${esc(repeatShort(t.repeat))}</span>` : '';
+const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+
+// Ring links in der Zeile: zeigt den Fortschritt, ein Tipp hakt ab (bei erledigten: öffnet wieder).
+const RING_C = 2 * Math.PI * 10.5;
+function ringHTML(t, action, done) {
+  const arc = !done && t.progress > 0
+    ? `<circle class="r-fg" cx="13" cy="13" r="10.5" transform="rotate(-90 13 13)" stroke-dasharray="${RING_C.toFixed(2)}" stroke-dashoffset="${(RING_C * (1 - t.progress / 100)).toFixed(2)}"/>` : '';
+  const label = done ? `„${t.title}“ wieder öffnen` : `„${t.title}“ als erledigt markieren`;
+  return `<button type="button" class="ring" data-action="${action}" data-id="${t.id}" aria-label="${esc(label)}"><svg viewBox="0 0 26 26" aria-hidden="true">
+    <circle class="r-bg" cx="13" cy="13" r="10.5"/>${arc}<circle class="r-dot" cx="13" cy="13" r="10.5"/><path class="r-ck" d="${done && t.skipped ? 'M8.5 13h9' : 'M8.6 13.4l3 3 5.8-6.3'}"/></svg></button>`;
+}
+function rowMeta(t, m, now, s) {
+  const pa = plannedAt(t, now), parts = [];
+  let st = '';
+  if (pa) st = `<span class="st none">erscheint ${esc(fmtWhen(pa, now))}</span>`;
+  else if (m.jon) st = '<span class="st jon">Jetzt oder nie</span>';
+  else if (m.status === 'overdue') st = `<span class="st over">${esc(fmtDeadline(deadlineMs(t), now))}</span>`;
+  else if (m.status !== 'none') { const [c, l] = chipOf(m, s); st = `<span class="st ${c}">${esc(l)}</span>`; }
+  if (m.status !== 'overdue') parts.push(t.deadline ? fmtDeadline(deadlineMs(t), now) : 'ohne Deadline');
+  parts.push('noch ~' + fmtH(m.R));
+  if (t.steps.length) parts.push(`${t.steps.filter(x => x.done).length}/${t.steps.length} Schritte`);
+  if (m.goal) parts.push(m.goal.met ? 'Tagesziel geschafft' : 'heute ' + goalShort(m.goal));
+  if (t.repeat) parts.push('↻ ' + repeatShort(t.repeat));
+  if (t.timerStart) parts.push('Timer läuft');
+  if (!pa && t.snoozedUntil && Date.parse(t.snoozedUntil) > now) parts.push('ausgeblendet bis ' + fmtClock(Date.parse(t.snoozedUntil)));
+  return (st ? st + ' · ' : '') + esc(parts.join(' · '));
+}
+/* Tagesziel in Worten */
+const goalAmount = (unit, n) => unit === 'steps' ? `${n} ${n === 1 ? 'Schritt' : 'Schritte'}` : unit === 'pct' ? `${n} %` : fmtH(n / 60);
+const goalShort = g => g.unit === 'min' ? `${fmtH(g.have / 60)}/${fmtH(g.need / 60)}` : g.unit === 'pct' ? `${g.have}/${g.need} %` : `${g.have}/${g.need} Schritte`;
+function goalHTML(g) {
+  if (!g) return '';
+  const txt = g.met ? 'geschafft' : g.unit === 'min' ? `${fmtH(g.have / 60)} von ${fmtH(g.need / 60)}`
+    : g.unit === 'pct' ? `${g.have} von ${g.need} %` : `${g.have} von ${g.need} ${g.need === 1 ? 'Schritt' : 'Schritten'}`;
+  return `<div class="goal${g.met ? ' met' : ''}"><div class="goal-l"><span>Tagesziel heute · ${esc(goalAmount(g.unit, g.n))}</span><b>${g.met ? IC.check : ''}${esc(txt)}</b></div>
+    <div class="bar" role="progressbar" aria-label="Tagesziel" aria-valuemin="0" aria-valuemax="${g.need}" aria-valuenow="${Math.min(g.have, g.need)}"><i style="width:${g.need ? Math.min(100, g.have / g.need * 100) : 0}%"></i></div></div>`;
+}
+// Puffer-Feld: antippen erklärt, wie er zustande kommt.
+const pufferDT = t => `<dt>Puffer<button type="button" class="fact-i" data-action="puffer" data-id="${t.id}" aria-label="Was ist der Puffer? Erklärung öffnen">${IC.info}</button></dt>`;
+const rowHTML = (t, m, now, s) => `<div class="row" data-id="${t.id}">${ringHTML(t, 'done', false)}
+  <button type="button" class="row-open" data-action="open" data-id="${t.id}"><span class="row-main"><span class="row-title">${esc(t.title)}</span><span class="row-meta">${rowMeta(t, m, now, s)}</span></span>${pbHTML(t.priority)}</button></div>`;
+const swipeRowHTML = (t, m, now, s) => `<div class="swipe" data-id="${t.id}"><div class="swipe-bg" aria-hidden="true"><span class="sb-l">${IC.check}Erledigt</span><span class="sb-r">Nicht jetzt${IC.later}</span></div>${rowHTML(t, m, now, s)}</div>`;
+const swipeHint = () => lsGet('nextup:swiped') ? '' : '<p class="hint swipe-tip">Tipp: Wisch nach rechts zum Abhaken, nach links für „Nicht jetzt“.</p>';
+function doneRowHTML(t) {
+  const logged = sumLog(t), at = Date.parse(t.completedAt);
+  const meta = [t.skipped ? 'übersprungen ' + fmtClock(at) : fmtClock(at)];
+  if (!t.skipped) { meta.push('geschätzt ' + fmtH(t.estimateOrigMin / 60)); if (logged) meta.push('gebraucht ' + fmtH(logged / 60)); }
+  if (t.repeat) meta.push('↻ ' + repeatShort(t.repeat));
+  return `<div class="row row-done${t.skipped ? ' row-skip' : ''}" data-id="${t.id}">${ringHTML(t, 'reopen', true)}
+    <button type="button" class="row-open" data-action="open" data-id="${t.id}"><span class="row-main"><span class="row-title">${esc(t.title)}</span><span class="row-meta">${esc(meta.join(' · '))}</span></span>${pbHTML(t.priority)}</button></div>`;
+}
+
+// Puffer als Wert mit Ampelfarbe.
+function slackHTML(m, s) {
+  if (m.status === 'none') return '–';
+  if (m.status === 'overdue' || m.status === 'red') return '<span class="st bad">keiner</span>';
+  return `<span class="st ${chipOf(m, s)[0]}">${esc(fmtSlack(m, s))}</span>`;
+}
+
+function breakdownHTML(t, m, c) {
+  const s = c.s, w = s.weights;
+  let uDesc;
+  if (m.status === 'none') uDesc = `ohne Deadline, liegt seit ${ageText(t, Date.now())} → ${nf2.format(m.U)}`;
+  else if (m.status === 'overdue') uDesc = `überfällig → ${nf2.format(m.U)}`;
+  else if (m.status === 'red') uDesc = `mehr Arbeit als Wachzeit bis zur Deadline → ${nf2.format(m.U)}`;
+  else uDesc = `braucht ${fmtShare(m.load)} deiner Wachzeit, Deadline in ${fmtDays(m.days)} → ${nf2.format(m.U)}`;
+  const segs = [
+    ['p', 'Wichtigkeit', `Prio ${t.priority} → ${nf2.format(m.P)} × ${pct(w.p)}`, m.parts.p * 100],
+    ['u', 'Dringlichkeit', `${uDesc} × ${pct(w.u)}`, m.parts.u * 100],
+    ['q', 'Schnell erledigt', `noch ${fmtH(m.R)} Arbeit → ${nf2.format(m.Q)} × ${pct(w.q)}. Volle Punkte bis 15 min, ab 2 h keine.`, m.parts.q * 100],
+    ['m', 'Angefangen', m.M ? 'begonnen → +5' : (s.momentum ? 'noch nicht begonnen' : 'ausgeschaltet'), m.parts.m * 100],
+  ];
+  if (m.bonus) segs.push(['b', 'Zeitfenster', 'passt komplett in deine freie Zeit', 15]);
+  const total = segs.reduce((a, x) => a + x[3], 0) || 1;
+  return `<div class="bd">
+    <div class="bd-bar" aria-hidden="true">${segs.map(x => `<i class="seg-${x[0]}" style="width:${x[3] / total * 100}%"></i>`).join('')}</div>
+    <div class="bd-rows">${segs.map(x => `<span class="sw seg-${x[0]}"></span><span>${x[1]}<span class="d">${esc(x[2])}</span></span><span class="v">${nf1.format(x[3])}</span>`).join('')}
+      <span class="tot">Punkte</span><span class="v"><b>${Math.round(m.score)}</b></span></div>
+    ${m.f !== 1 ? `<p class="bd-note">Gerechnet mit deinem Schätzfaktor ${fmtF(m.f)}: noch ${fmtH(m.Rraw)} geschätzt, realistisch also ~${fmtH(m.R)}.</p>`
+      : c.F !== 1 && t.estimateMeasured ? '<p class="bd-note">Ohne Schätzfaktor, weil du die Schätzung aus deiner gemessenen Zeit übernommen hast.</p>' : ''}
+    ${m.jon ? '<p class="bd-note">Jetzt oder nie: Wenn du die nächste Stunde etwas anderes machst, bleibt danach weniger als eine Stunde Puffer. Deshalb steht diese Aufgabe vorne, egal wie viele Punkte sie hat.</p>' : ''}
+    ${c.mine === t.id ? '<p class="bd-note">Du hast diese Aufgabe heute selbst nach vorn sortiert. Ohne deine Reihenfolge stünde eine andere oben.</p>' : ''}
+  </div>`;
+}
+
+function nextHTML(t, m, c) {
+  const enter = S.lastTop !== t.id ? ' enter' : '';
+  S.lastTop = t.id;
+  const rs = reasons(t, m, c.now, c.s);
+  const dl = deadlineMs(t);
+  const run = runningSince(t);
+  const nextStep = t.steps.find(x => !x.done);
+  return `<article class="next${enter}" aria-labelledby="next-title">
+    <div class="next-top"><span class="eyebrow">Als Nächstes</span>${m.jon ? '<span class="jon">Jetzt oder nie</span>' : c.mine === t.id ? '<span class="jon mine">Deine Wahl</span>' : ''}
+      <button type="button" class="why-btn" data-action="why" aria-expanded="${S.showWhy}">${IC.info}Warum?</button></div>
+    <div class="next-head"><h2 class="next-title" id="next-title">${esc(t.title)}</h2>
+      ${rs.length ? `<p class="why">${rs.map(esc).join(' · ')}</p>` : ''}</div>
+    ${t.repeat ? `<div class="chips">${repChipHTML(t)}</div>` : ''}
+    ${run ? `<div class="tmr-row"><span class="pulse" aria-hidden="true"></span><span class="tmr" data-timer="${run}">${fmtElapsed(c.now - run)}</span><span class="tmr-l">Timer läuft</span></div>` : ''}
+    <div class="prog">
+      <div class="bar" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${t.progress}"><i style="width:${t.progress}%"></i></div>
+      <div class="prog-l"><span>${t.progress} % erledigt</span><span>noch ~${fmtH(m.R)}</span></div>
+    </div>
+    ${nextStep ? `<p class="next-step">Nächster Schritt: <b>${esc(nextStep.t)}</b> · ${t.steps.filter(x => x.done).length} von ${t.steps.length} erledigt</p>` : ''}
+    ${goalHTML(m.goal)}
+    ${m.goal && m.goal.met ? '<p class="next-step">Dein Tagesziel ist geschafft, aber die Deadline ist so knapp, dass die Aufgabe vorn bleibt.</p>' : ''}
+    <dl class="facts">
+      <div><dt>Deadline</dt><dd>${esc(dl === Infinity ? 'keine' : fmtDeadline(dl, c.now))}</dd></div>
+      <div>${pufferDT(t)}<dd>${slackHTML(m, c.s)}</dd></div>
+      <div><dt>Geschätzt</dt><dd>${estFactHTML(t, m)}</dd></div>
+      <div><dt>Priorität</dt><dd>${t.priority} · ${prioLabel(t.priority)}</dd></div>
+    </dl>
+    ${m.status === 'red' ? `<div class="red-hint"><p>Bis zur Deadline bleibt weniger Wachzeit, als die Aufgabe noch braucht. Verschieb die Deadline, kürz den Aufwand oder streich die Aufgabe.</p>
+      <div class="btns"><button type="button" class="btn btn-sm" data-action="edit" data-id="${t.id}">Ändern</button><button type="button" class="btn btn-sm" data-action="delete" data-id="${t.id}">Streichen</button></div></div>` : ''}
+    <div class="next-actions">
+      ${run ? `<button type="button" class="btn btn-primary" data-action="timer-stop" data-id="${t.id}">${ICON_STOP}Stopp und eintragen</button>`
+        : `<button type="button" class="btn btn-primary" data-action="timer-start" data-id="${t.id}">${ICON_PLAY}Jetzt anfangen</button>`}
+      <div class="tiles">
+        <button type="button" class="tile" data-action="progress" data-id="${t.id}">${IC.prog}<span>Fortschritt</span></button>
+        <button type="button" class="tile" data-action="done" data-id="${t.id}">${IC.check}<span>Erledigt</span></button>
+        ${run ? '' : `<button type="button" class="tile" data-action="snooze" data-id="${t.id}">${IC.later}<span>Nicht jetzt</span></button>`}
+      </div>
+    </div>
+    ${S.showWhy ? breakdownHTML(t, m, c) : ''}
+  </article>`;
+}
+
+function overdueHTML(list, ms, now) {
+  return `<section class="sec" aria-labelledby="od-h"><h2 class="sec-t bad" id="od-h">Überfällig</h2>
+    <div class="group">${list.map(t => `<div class="od">
+      <button type="button" class="od-open" data-action="open" data-id="${t.id}">${pbHTML(t.priority)}<span class="row-main"><span class="row-title">${esc(t.title)}</span>
+        <span class="row-meta"><span class="st over">${esc(fmtDeadline(deadlineMs(t), now))}</span> · noch ~${fmtH(ms.get(t.id).R)}${t.repeat ? ' · ↻ ' + esc(repeatShort(t.repeat)) : ''}</span></span></button>
+      <div class="od-actions"><button type="button" class="btn btn-sm btn-tint" data-action="done" data-id="${t.id}">Erledigt</button>
+        <button type="button" class="btn btn-sm" data-action="edit" data-id="${t.id}">Verschieben</button>
+        ${t.repeat ? `<button type="button" class="btn btn-sm btn-quiet" data-action="skip" data-id="${t.id}">Überspringen</button>`
+          : `<button type="button" class="btn btn-sm btn-quiet" data-action="delete" data-id="${t.id}">Streichen</button>`}</div></div>`).join('')}</div>
+  </section>`;
+}
+
+function runningHTML(c, exceptId) {
+  const r = c.all.find(t => t.timerStart && !t.completedAt && t.id !== exceptId);
+  if (!r) return '';
+  const st = runningSince(r);
+  return `<div class="running"><span class="pulse" aria-hidden="true"></span>
+    <button type="button" class="linkbtn running-t" data-action="open" data-id="${r.id}">${esc(r.title)}</button>
+    <span class="tmr" data-timer="${st}">${fmtElapsed(c.now - st)}</span>
+    <button type="button" class="btn btn-sm btn-tint" data-action="timer-stop" data-id="${r.id}">Stopp</button></div>`;
+}
+
+function twHTML() {
+  const opts = [[15, '15 min'], [30, '30 min'], [60, '1 h'], [120, '2 h']];
+  const custom = S.windowMin && !opts.some(o => o[0] === S.windowMin);
+  return `<section class="tw" aria-labelledby="tw-l"><h2 class="tw-l" id="tw-l">Nur kurz Zeit? So viel hab ich gerade:</h2>
+    <div class="tw-row" role="group" aria-labelledby="tw-l">
+      ${opts.map(([v, l]) => `<button type="button" class="pill" data-action="tw" data-min="${v}" aria-pressed="${S.windowMin === v}">${l}</button>`).join('')}
+      <input class="inp inp-sm tw-min" id="tw-min" inputmode="numeric" maxlength="4" placeholder="min" value="${custom ? S.windowMin : ''}" aria-label="Eigene Zeit in Minuten">
+    </div>
+    ${S.windowMin ? `<p class="hint">Aufgaben, die in ${fmtH(S.windowMin / 60)} komplett fertig werden, bekommen 15 Punkte extra. <button type="button" class="linkbtn" data-action="tw-clear">Aufheben</button></p>` : ''}</section>`;
+}
+
+function feasHTML(f, c) {
+  const p = f.pt, when = fmtWhen(p.dl, c.now);
+  const titles = ['Alles im Plan', 'Wird eng', 'So nicht machbar'];
+  const text = f.level === 2
+    ? `Bis ${when} stehen ${fmtH(p.cum)} Arbeit an, du hast aber nur ${fmtH(p.T)} Wachzeit. Verschieb eine Deadline, kürz den Aufwand oder streich etwas.`
+    : `${f.level === 0 ? 'Am vollsten wird es' : 'Eng wird es'} bis ${when}: ${fmtH(p.cum)} Arbeit in ${fmtH(p.T)} Wachzeit, also ~${fmtPace(p.pace)}.`;
+  return `<section class="feas feas-${f.level}" aria-labelledby="feas-h">
+    <h2 class="feas-h" id="feas-h"><span class="dot" aria-hidden="true"></span>${titles[f.level]}</h2>
+    <p>${esc(text)}</p>
+    <div class="cap-bar" aria-hidden="true"><i style="width:${Math.min(100, p.load * 100).toFixed(1)}%"></i></div>
+    <div class="cap-leg">${esc(fmtShare(Math.min(p.load, 9.99)))} deiner Wachzeit bis ${esc(when)} verplant</div>
+  </section>`;
+}
+
+// Einmaliger Hinweis, wenn NextUp deinen Faktor zum ersten Mal kennt oder er sich deutlich ändert.
+function factorNewHTML(c) {
+  const fi = c.fi, seen = S.facSeen;
+  if (!fi.ready || !c.s.factorOn || (Number.isFinite(seen) && Math.abs(seen - fi.F) < 0.1)) return '';
+  const msg = Number.isFinite(seen)
+    ? `Dein Schätzfaktor ist jetzt ${fmtF(fi.F)}, vorher ${fmtF(seen)}. ${factorSentence(fi.F)}`
+    : `${factorSentence(fi.F)} ${fi.Fa === 1 ? 'NextUp rechnet deshalb mit deinen Schätzungen, wie sie sind.' : `NextUp rechnet ab jetzt mit Faktor ${fmtF(fi.F)}: Aus 2 h Schätzung werden ~${fmtH(2 * fi.Fa)}.`}`;
+  return `<section class="fac-new" aria-labelledby="fac-new-h"><h2 class="fac-new-h" id="fac-new-h">Schätzfaktor gelernt</h2>
+    <p>${esc(msg)}</p>
+    <div class="btns"><button type="button" class="btn btn-sm btn-accent" data-action="goto" data-view="einstellungen">Ansehen</button><button type="button" class="btn btn-sm btn-quiet" data-action="fac-seen">OK</button></div></section>`;
+}
+
+const NOTES = {
+  slow: 'Keine Verbindung. Deine Aufgaben erscheinen, sobald NextUp wieder online ist.',
+  error: 'Keine Verbindung. Änderungen werden eventuell nicht gesichert.',
+  readonly: 'Nur Ansicht. Änderungen an dieser Liste werden nicht gespeichert.',
+};
+function noteHTML() { const t = NOTES[S.note]; return t ? `<p class="note" role="alert">${t}</p>` : ''; }
+function loadingHTML() {
+  return `<div class="next next-skel" aria-busy="true"><span class="eyebrow">Als Nächstes</span><div class="skel w70"></div><div class="skel w40"></div>
+    <p class="why">${S.note === 'slow' ? NOTES.slow : 'Deine Aufgaben werden geladen …'}</p></div>`;
+}
+function welcomeHTML() {
+  return `<section class="welcome" aria-labelledby="wel-h">${appIconSVG(84)}
+    <h2 id="wel-h">Willkommen bei NextUp</h2>
+    <p>Schreib auf, was ansteht. NextUp sagt dir, was du als Nächstes tun solltest.</p>
+    <ul class="feats">
+      <li><span class="fi">${IC.next}</span><span><b>Eine klare Empfehlung</b><span>Aus Priorität, Deadline und Aufwand wird eine Reihenfolge, die du nicht selbst ausrechnen musst.</span></span></li>
+      <li><span class="fi">${IC.glass}</span><span><b>Puffer im Blick</b><span>Du siehst, wie viel Luft bis zur Deadline bleibt, gerechnet in deiner Wachzeit.</span></span></li>
+      <li><span class="fi">${IC.watch}</span><span><b>Lernt dein Tempo</b><span>Mit dem Timer merkt NextUp, ob du länger brauchst als geschätzt, und plant danach.</span></span></li>
+    </ul>
+    <button type="button" class="btn btn-accent btn-lg" data-action="new">Erste Aufgabe anlegen</button>
+    ${isStandalone() ? '' : '<button type="button" class="linkbtn wel-inst" data-action="install">Tipp: NextUp auf den Home-Bildschirm legen</button>'}</section>`;
+}
+const emptyHTML = (ic, cls, title, text, btn) => `<section class="empty"><span class="empty-ic ${cls}" aria-hidden="true">${ic}</span><h2>${title}</h2><p>${esc(text)}</p>${btn || ''}</section>`;
+
+/* ---------- Ansichten ---------- */
+function renderJetzt(c) {
+  if (!S.ready) return loadingHTML();
+  const { order, ms, open, snoozed, planned, resting, manual, autoTop } = rank(c.all, c, S.topId);
+  let h = noteHTML();
+  if (!c.all.length) { S.topId = null; return h + welcomeHTML(); }
+  if (!open.length) { S.topId = null; return h + emptyHTML(IC.check, 'ok', 'Alles erledigt', 'Nichts mehr offen. Neue Aufgaben legst du mit dem Plus an.'); }
+  const top = order[0] || null;
+  S.topId = top ? top.id : null;
+  c.mine = manual && top && top.id !== autoTop ? top.id : null;
+  h += runningHTML(c, top && top.id);
+  const overdue = open.filter(t => ms.get(t.id).status === 'overdue' && (!top || t.id !== top.id));
+  if (overdue.length) h += overdueHTML(overdue, ms, c.now);
+  if (top) h += nextHTML(top, ms.get(top.id), c);
+  else if (resting.length) h += emptyHTML(IC.check, 'ok', 'Für heute geschafft', 'Du hast deine Tagesziele erreicht. Morgen geht es weiter.');
+  else if (snoozed.length) h += emptyHTML(IC.later, '', 'Gerade nichts dran', 'Du hast alle offenen Aufgaben mit „Nicht jetzt“ ausgeblendet.', '<button type="button" class="btn btn-tint" data-action="unsnooze-all">Alle wieder einblenden</button>');
+  else if (planned.length) {
+    const p = planned[0];
+    h += emptyHTML(IC.later, '', 'Gerade ist nichts fällig', `Als Nächstes taucht „${p.title}“ ${fmtWhen(plannedAt(p, c.now), c.now)} auf.`,
+      `<button type="button" class="btn btn-tint" data-action="unplan" data-id="${p.id}">Jetzt schon anzeigen</button>`);
+  }
+  if (top) h += twHTML();
+  h += factorNewHTML(c);
+  const after = order.slice(1, 4);
+  if (after.length) {
+    h += `<section class="sec" aria-labelledby="after-h"><h2 class="sec-t" id="after-h">Danach<button type="button" class="sec-a" data-action="reorder">Reihenfolge ändern</button></h2>
+      <div class="group">${after.map(t => swipeRowHTML(t, ms.get(t.id), c.now, c.s)).join('')}
+        ${open.length > 4 ? `<button type="button" class="cell act" data-action="goto" data-view="alle"><span class="cell-l">Alle ${open.length} offenen Aufgaben</span><span class="chev" aria-hidden="true"></span></button>` : ''}</div>
+      ${manual ? '<p class="grp-f">Heute in deiner Reihenfolge. <button type="button" class="linkbtn" data-action="reorder-reset">Wieder automatisch sortieren</button></p>' : swipeHint()}</section>`;
+  }
+  if (resting.length) {
+    h += `<section class="sec" aria-labelledby="rest-h"><h2 class="sec-t" id="rest-h">Für heute geschafft</h2>
+      <div class="group">${resting.map(t => rowHTML(t, ms.get(t.id), c.now, c.s)).join('')}</div>
+      <p class="grp-f">Tagesziel erreicht. Diese Aufgaben sind morgen wieder dabei.</p></section>`;
+  }
+  const f = feasibility(open, c, ms);
+  if (f) h += feasHTML(f, c);
+  if (top && snoozed.length) h += `<p class="snz">${snoozed.length === 1 ? '1 Aufgabe' : snoozed.length + ' Aufgaben'} mit „Nicht jetzt“ ausgeblendet. <button type="button" class="linkbtn" data-action="unsnooze-all">Alle einblenden</button></p>`;
+  return h;
+}
+
+// Reihenfolge ändern: Liste mit Griffen, „Fertig“ speichert sie für heute.
+function renderReorder(c) {
+  const { order, ms } = rank(c.all, c, S.topId);
+  const ids = order.map(t => t.id), have = (S.roIds || []).filter(id => ids.includes(id));
+  S.roIds = have.concat(ids.filter(id => !have.includes(id)));
+  return `<section class="sec" aria-labelledby="ro-h">
+    <div class="list-head"><button type="button" class="btn btn-sm btn-quiet" data-action="reorder-cancel">Abbrechen</button>
+      <h2 class="ro-t" id="ro-h">Reihenfolge</h2><button type="button" class="btn btn-sm btn-accent" data-action="reorder-done">Fertig</button></div>
+    ${S.roIds.length ? `<div class="group" id="ro-list">${S.roIds.map((id, i) => { const t = S.tasks.get(id), m = ms.get(id); return `<div class="ro" data-id="${id}">
+      <span class="ro-n">${i + 1}</span><span class="row-main"><span class="row-title">${esc(t.title)}</span><span class="row-meta">${rowMeta(t, m, c.now, c.s)}</span></span>
+      <button type="button" class="ro-h" aria-label="„${esc(t.title)}“ verschieben, mit Pfeil hoch und runter">${IC.grip}</button></div>`; }).join('')}</div>`
+      : '<p class="empty-line">Gerade gibt es nichts zu sortieren.</p>'}
+    <p class="grp-f">Halte ≡ gedrückt und zieh die Aufgabe an ihren Platz. Deine Reihenfolge gilt für heute, morgen sortiert NextUp wieder selbst. Neue Aufgaben ordnet NextUp dazwischen ein.</p>
+    ${c.manual ? '<div class="group"><button type="button" class="cell act" data-action="reorder-reset"><span class="cell-l">Wieder automatisch sortieren<span class="cell-sub">Deine Reihenfolge von heute verwerfen</span></span></button></div>' : ''}
+  </section>`;
+}
+
+function renderAlle(c) {
+  if (!S.ready) return loadingHTML();
+  if (S.reorder) return renderReorder(c);
+  const { order, ms, open, snoozed, planned, resting, manual } = rank(c.all, c, S.topId);
+  let list = S.sort === 'score' ? order.concat(resting, snoozed) : open.filter(t => !plannedAt(t, c.now));
+  if (S.filter === 'deadline') list = list.filter(t => t.deadline);
+  if (S.filter === 'none') list = list.filter(t => !t.deadline);
+  if (S.filter === 'critical') list = list.filter(t => ['orange', 'red', 'overdue'].includes(ms.get(t.id).status));
+  if (S.sort === 'deadline') list.sort((a, b) => (deadlineMs(a) - deadlineMs(b)) || (b.priority - a.priority));
+  if (S.sort === 'prio') list.sort((a, b) => (b.priority - a.priority) || (deadlineMs(a) - deadlineMs(b)));
+  if (S.sort === 'effort') list.sort((a, b) => ms.get(a.id).R - ms.get(b.id).R);
+  const filters = [['open', 'Alle offenen'], ['deadline', 'Mit Deadline'], ['none', 'Ohne Deadline'], ['critical', 'Eng & kritisch']];
+  const sorts = [['score', 'Empfehlung'], ['deadline', 'Deadline'], ['prio', 'Priorität'], ['effort', 'Aufwand']];
+  if (!c.all.length) return noteHTML() + emptyHTML(IC.plus, '', 'Noch keine Aufgaben', 'Leg mit dem Plus deine erste Aufgabe an.');
+  const canSort = S.sort === 'score' && S.filter === 'open' && order.length > 1;
+  return noteHTML() + runningHTML(c, null) + `<section class="sec" aria-label="Offene Aufgaben">
+      <div class="chips-scroll" role="group" aria-label="Filter">${filters.map(([k, l]) => `<button type="button" class="pill" data-action="filter" data-f="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join('')}</div>
+      <div class="list-head">${canSort ? '<button type="button" class="linkbtn ro-link" data-action="reorder">Reihenfolge ändern</button>' : `<span class="hint">${list.length === 1 ? '1 Aufgabe' : list.length + ' Aufgaben'}</span>`}
+        <label class="sort" for="a-sort">Sortiert nach <span class="sel-wrap"><select id="a-sort">${sorts.map(([k, l]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span></label></div>
+      ${list.length ? `<div class="group">${list.map(t => swipeRowHTML(t, ms.get(t.id), c.now, c.s)).join('')}</div>${S.sort === 'score' && manual ? '<p class="grp-f">Heute in deiner Reihenfolge.</p>' : swipeHint()}`
+        : `<p class="empty-line">${open.length > planned.length ? 'Keine Aufgabe passt zu diesem Filter.' : 'Gerade keine offenen Aufgaben. Leg mit dem Plus eine an.'}</p>`}
+    </section>
+    ${planned.length ? `<section class="sec" aria-labelledby="plan-h"><h2 class="sec-t" id="plan-h">Geplant</h2>
+      <div class="group">${planned.map(t => rowHTML(t, ms.get(t.id), c.now, c.s)).join('')}</div>
+      <p class="grp-f">Wiederkehrende Aufgaben tauchen kurz vor ihrer Deadline von selbst auf.</p></section>` : ''}`;
+}
+
+const fmtDayShort = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtLong = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+function dayLabel(day, now) {
+  const dd = Math.round((startOfDay(now) - day) / DAY), d = new Date(day);
+  if (dd === 0) return 'Heute';
+  if (dd === 1) return 'Gestern';
+  if (dd > 1 && dd < 7) return WDL[d.getDay()];
+  return fmtDayShort.format(d) + (d.getFullYear() !== new Date(now).getFullYear() ? ' ' + d.getFullYear() : '');
+}
+function renderErledigt(c) {
+  if (!S.ready) return loadingHTML();
+  const done = c.all.filter(t => t.completedAt).sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
+  const sod = startOfDay(c.now), weekStart = addDays(sod, -((new Date(sod).getDay() + 6) % 7));
+  const weekN = done.filter(t => !t.skipped && Date.parse(t.completedAt) >= weekStart).length;
+  const totalLogged = c.all.reduce((a, t) => a + sumLog(t), 0);
+  const fi = c.fi, left = fi.need - fi.n;
+  let accText;
+  if (fi.ready) accText = `${factorSentence(fi.F)} Gelernt aus ${fi.n} Aufgaben.`;
+  else if (fi.n) accText = `Noch ${left} ${left === 1 ? 'Aufgabe' : 'Aufgaben'} mit gemessener Zeit, dann kennt NextUp deinen Schätzfaktor.`;
+  else accText = `Starte bei einer Aufgabe den Timer mit „Jetzt anfangen“. Nach ${fi.need} gemessenen Aufgaben kennt NextUp deinen Schätzfaktor.`;
+  const groups = [];
+  for (const t of done.slice(0, 150)) {
+    const k = startOfDay(Date.parse(t.completedAt));
+    let g = groups[groups.length - 1];
+    if (!g || g.k !== k) groups.push(g = { k, items: [] });
+    g.items.push(t);
+  }
+  return `<section class="sec" aria-label="Statistik"><div class="stats">
+      <div><b>${weekN}</b><span>diese Woche erledigt</span></div>
+      <div><b>${totalLogged < 60 ? Math.round(totalLogged) + ' min' : nf1.format(totalLogged / 60) + ' h'}</b><span>Zeit gemessen</span></div>
+      <div><b>${fi.ready ? fmtF(fi.F) : '–'}</b><span>Schätzfaktor</span></div>
+    </div>
+    <p class="hint swipe-tip">${esc(accText)} <button type="button" class="linkbtn" data-action="goto" data-view="einstellungen">Mehr dazu</button></p></section>
+    ${done.length ? groups.map((g, i) => `<section class="sec" aria-labelledby="day-h${i}"><h2 class="sec-t" id="day-h${i}">${esc(dayLabel(g.k, c.now))}<span class="muted">${g.items.length}</span></h2>
+      <div class="group">${g.items.map(doneRowHTML).join('')}</div></section>`).join('')
+      : '<p class="empty-line">Noch nichts erledigt. Was du abhakst, landet hier.</p>'}`;
+}
+
+const cellToggle = (id, label, sub, on) => `<label class="cell" for="${id}"><span class="cell-l"><span>${label}</span>${sub ? `<span class="cell-sub">${sub}</span>` : ''}</span><input type="checkbox" class="tgl" id="${id}"${on ? ' checked' : ''}></label>`;
+const smpCellHTML = x => `<div class="cell"><span class="cell-l"><span>${esc(x.title)}</span>
+  <span class="cell-sub">geschätzt ${fmtH(x.E / 60)} · ${x.D >= 100 ? 'gebraucht ' + fmtH(x.M / 60) : `${x.D} % in ${fmtH(x.M / 60)}`}</span></span><b class="cell-v">${fmtF(x.r)}</b></div>`;
+function factorSetHTML(c) {
+  const fi = c.fi, s = c.s;
+  let top;
+  if (fi.ready) {
+    if (s.factorOn) markFactorSeen(fi.F);
+    top = `<div class="fac"><span class="fac-big">${fmtF(fi.F)}</span><p>${esc(factorSentence(fi.F))}<span class="cell-sub">Gelernt aus deinen letzten ${fi.n} gemessenen Aufgaben.</span></p></div>
+      ${cellToggle('s-fac', 'In die Berechnung einrechnen', fi.Fa !== 1 ? `Aus 2 h Schätzung werden ~${fmtH(2 * fi.Fa)}. Das gilt für Restzeit, Puffer und Dringlichkeit.` : 'Gerade ändert der Faktor nichts, weil deine Schätzungen passen.', s.factorOn)}`;
+  } else {
+    top = `<div class="fac-prog"><span class="fac-dots" aria-hidden="true">${Array.from({ length: fi.need }, (_, i) => `<i${i < fi.n ? ' class="on"' : ''}></i>`).join('')}</span>
+      <span>${fi.n} von ${fi.need} Aufgaben gemessen</span></div>`;
+  }
+  let h = `<section class="sec" aria-labelledby="set-f"><h2 class="grp-h" id="set-f">Schätzfaktor</h2><div class="group">${top}</div>
+    <p class="grp-f">${fi.ready ? 'Wie viel länger oder kürzer du wirklich brauchst als geschätzt. Übernimmst du eine Schätzung aus deiner Messung, rechnet NextUp sie ohne Faktor.'
+      : 'NextUp vergleicht deine Schätzungen mit der Zeit, die du wirklich brauchst. Tipp bei einer Aufgabe auf „Jetzt anfangen“ und stopp den Timer, wenn du aufhörst.'}</p>`;
+  if (fi.samples.length) h += `<h3 class="grp-h">Gemessen</h3><div class="group">${fi.samples.slice(0, 8).map(smpCellHTML).join('')}</div>`;
+  if (fi.partial.length) h += `<h3 class="grp-h">Zählt bald</h3><div class="group">${fi.partial.slice(0, 4).map(x => `<div class="cell"><span class="cell-l"><span>${esc(x.title)}</span>
+    <span class="cell-sub">${x.D ? `${x.D} % mit Zeit erfasst · zählt ab ${LEARN.minShare} %` : `${fmtH(x.M / 60)} gemessen, noch ohne Fortschritt`}</span></span></div>`).join('')}</div>
+    <p class="grp-f">Eine Aufgabe zählt, sobald du mindestens die Hälfte davon mit Zeit erfasst hast.</p>`;
+  if (fi.samples.length || fi.partial.length) h += '<div class="group" style="margin-top:14px"><button type="button" class="cell act" data-action="fac-reset"><span class="cell-l">Neu lernen<span class="cell-sub">Alte Messungen zählen dann nicht mehr</span></span></button></div>';
+  return h + '</section>';
+}
+
+function renderSettings(c) {
+  const s = S.settings;
+  const opts = [['ausgewogen', 'Ausgewogen', 'Priorität und Deadline zählen gleich viel'], ['deadline', 'Deadline zuerst', 'Was bald fällig ist, rückt nach vorn'],
+    ['wichtigkeit', 'Wichtigkeit zuerst', 'Hohe Priorität zählt mehr als eine nahe Deadline'], ['eigene', 'Eigene Gewichtung', 'Selbst einstellen']];
+  return noteHTML() + `<section class="sec" aria-labelledby="set-w"><h2 class="grp-h" id="set-w">Empfehlung</h2>
+      <div class="group" role="radiogroup" aria-labelledby="set-w">${opts.map(([k, l, d]) => `<button type="button" class="cell" role="radio" aria-checked="${s.preset === k}" data-action="preset" data-preset="${k}">
+        <span class="cell-l"><span>${l}</span><span class="cell-sub">${d}</span></span><span class="ck" aria-hidden="true">${s.preset === k ? IC.check : ''}</span></button>`).join('')}</div>
+      ${s.preset === 'eigene' ? `<div class="group pad">${[['p', 'Wichtigkeit'], ['u', 'Dringlichkeit'], ['q', 'Schnell erledigt']].map(([k, l]) => `<div class="fld"><label class="lbl" for="s-w${k}">${l}</label>
+        <div class="range"><input type="range" id="s-w${k}" min="0" max="1" step="0.05" value="${s.weights[k]}"><output id="s-w${k}-o">${pct(s.weights[k])}</output></div></div>`).join('')}</div>` : ''}
+      <p class="grp-f" id="s-wdesc">${weightsText(s.weights)}</p>
+      <div class="group" style="margin-top:14px">${cellToggle('s-mom', 'Angefangene bevorzugen', '5 Punkte extra, damit du nicht ständig wechselst', s.momentum)}</div>
+    </section>
+    <section class="sec" aria-labelledby="set-wake"><h2 class="grp-h" id="set-wake">Wachzeit</h2>
+      <div class="group">
+        <label class="cell" for="s-ws"><span class="cell-l">Aufstehen</span><input type="time" class="tm" id="s-ws" value="${s.windowStart}"></label>
+        <label class="cell" for="s-we"><span class="cell-l">Schlafengehen</span><input type="time" class="tm" id="s-we" value="${s.windowEnd}"></label>
+      </div>
+      <p class="grp-f">Für den Puffer zählt nur die Zeit, in der du wach bist. Nachts arbeitet niemand.</p>
+    </section>
+    ${factorSetHTML(c)}
+    <section class="sec" aria-labelledby="set-d"><h2 class="grp-h" id="set-d">Daten</h2>
+      <div class="group">
+        <button type="button" class="cell ic" data-action="export"><span class="cell-ic">${IC.up}</span><span class="cell-l">Backup exportieren</span><span class="chev" aria-hidden="true"></span></button>
+        <button type="button" class="cell ic" data-action="import"><span class="cell-ic">${IC.down}</span><span class="cell-l">Backup importieren</span><span class="chev" aria-hidden="true"></span></button>
+      </div>
+      <p class="grp-f">${S.mode === 'db' ? 'Deine Aufgaben sind privat gespeichert. Nur du kannst sie sehen.' : 'Deine Aufgaben sind nur auf diesem Gerät gespeichert. Exportier ab und zu ein Backup.'}</p>
+      <input type="file" id="s-import" accept=".json,application/json" hidden>
+    </section>
+    ${isStandalone() ? '' : `<section class="sec" aria-labelledby="set-app"><h2 class="grp-h" id="set-app">App</h2>
+      <div class="group"><button type="button" class="cell ic" data-action="install"><span class="cell-ic">${IC.phone}</span><span class="cell-l">Auf den Home-Bildschirm<span class="cell-sub">NextUp wie eine App öffnen, auch offline</span></span><span class="chev" aria-hidden="true"></span></button></div>
+    </section>`}
+    <section class="sec" aria-labelledby="set-h"><h2 class="grp-h" id="set-h">Hilfe</h2>
+      <div class="group"><button type="button" class="cell ic" data-action="help"><span class="cell-ic">${IC.help}</span><span class="cell-l">So entscheidet NextUp</span><span class="chev" aria-hidden="true"></span></button></div>
+    </section>
+    <div class="about">${appIconSVG(44)}<b>NextUp</b><span>Version 1.0</span></div>`;
+}
+
+const weightsText = w => `Wichtigkeit ${pct(w.p)} · Dringlichkeit ${pct(w.u)} · Schnell erledigt ${pct(w.q)}`;
+const HELP = [
+  ['Die Empfehlung', 'Jede offene Aufgabe bekommt Punkte aus Wichtigkeit, Dringlichkeit und „Schnell erledigt“, gewichtet nach deiner Einstellung. Die mit den meisten Punkten steht oben. Damit die Empfehlung nicht ständig springt, bleibt die aktuelle oben, bis eine andere mindestens 5 Punkte vorn liegt.'],
+  ['Puffer', 'So viel Zeit bleibt dir bis zur Deadline übrig, wenn du die Aufgabe erledigst. NextUp zählt dabei nur die Zeit, in der du wach bist. Es ist 10 Uhr, Abgabe um 18 Uhr, noch 1 h Arbeit: Dann hast du 7 h Puffer. Tipp bei einer Aufgabe auf „Puffer“, dann siehst du ihre Rechnung.'],
+  ['Dringlichkeit', 'Steigt, je näher die Deadline rückt und je mehr deiner restlichen Wachzeit eine Aufgabe braucht. Aufgaben ohne Deadline werden mit jeder Woche etwas dringender, damit nichts ewig liegen bleibt.'],
+  ['Farben', 'Grün: braucht weniger als 10 % deiner Wachzeit bis zur Deadline. Gelb: 10 bis 25 %. Orange: mehr als 25 %. Rot: mehr Arbeit als Wachzeit, so nicht mehr schaffbar.'],
+  ['Jetzt oder nie', 'Eine kurze Aufgabe kommt immer zuerst, wenn dir nach einer Stunde mit etwas anderem weniger als eine Stunde Puffer bliebe.'],
+  ['Schnell erledigt', 'Aufgaben, bei denen nur noch wenig Arbeit fehlt, bekommen Extrapunkte: die vollen Punkte bis 15 Minuten Restarbeit, danach immer weniger, ab 2 Stunden keine mehr. So erledigst du Kleinkram zwischendurch, statt ihn ewig mitzuschleppen.'],
+  ['Fortschritt', 'Was du schon geschafft hast, zählt mit: Je weniger Arbeit noch fehlt, desto mehr Puffer hat die Aufgabe und desto weniger drängt sie. Angefangene Aufgaben bekommen 5 Punkte extra, damit du nicht ständig wechselst.'],
+  ['Tagesziel', 'Du kannst dir pro Aufgabe vornehmen, wie viel du am Tag schaffen willst: Schritte, Prozent oder Zeit. Hast du es erreicht, macht die Aufgabe für heute Platz und die nächste kommt dran. Ist die Deadline zu knapp, bleibt sie trotzdem vorn.'],
+  ['Eigene Reihenfolge', 'Unter „Reihenfolge ändern“ ziehst du Aufgaben an den Platz, an dem du sie willst. Das gilt für heute, morgen sortiert NextUp wieder selbst.'],
+  ['Schätzfaktor', 'Wie viel länger oder kürzer du wirklich brauchst als geschätzt, gelernt aus deinen Timer-Zeiten. Damit rechnet NextUp Restzeit und Puffer realistischer.'],
+  ['Wiederkehrend', 'Erledigst oder überspringst du eine wiederkehrende Aufgabe, legt NextUp die nächste an. Sie taucht erst kurz vorher auf: tägliche am Tag selbst, wöchentliche 3 Tage vorher, längere höchstens eine Woche vorher.'],
+];
+function openHelp() {
+  openSheet(`<div class="detail explain"><h2 class="d-title">So entscheidet NextUp</h2>
+    <dl class="group">${HELP.map(([t, d]) => `<div class="cell"><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></div>`, null, { done: true });
+}
+// Puffer einer Aufgabe mit ihren eigenen Zahlen erklärt.
+function openPuffer(id, fromDetail) {
+  const t = S.tasks.get(id); if (!t) return;
+  const c = ctx(), m = rank(c.all, c, S.topId).ms.get(id); if (!m) return;
+  const s = c.s, wl = wakeLen(s), dl = deadlineMs(t);
+  const intro = '<p class="why">Puffer ist die Zeit, die dir bis zur Deadline übrig bleibt, wenn du die Aufgabe erledigst. NextUp zählt dabei nur die Zeit, in der du wach bist. Nachts arbeitet niemand.</p>';
+  let body;
+  if (m.status === 'none') body = '<div class="group pad"><p class="pz-p">Diese Aufgabe hat keine Deadline, also gibt es auch keinen Puffer. Damit sie nicht ewig liegen bleibt, wird sie mit jeder Woche etwas dringender.</p></div>';
+  else if (m.status === 'overdue') body = `<div class="group pad"><p class="pz-p">Die Deadline (${esc(fmtWhen(dl, c.now))}) ist vorbei, es bleibt kein Puffer. Verschieb die Deadline oder erledige die Aufgabe jetzt.</p></div>`;
+  else {
+    const cls = chipOf(m, s)[0], short = m.slackH < 0;
+    const legend = [['ok', 'Grün', 'braucht weniger als 10 % deiner Wachzeit', 'green'], ['warn', 'Gelb', 'braucht 10 bis 25 %', 'yellow'],
+      ['hot', 'Orange', 'braucht mehr als 25 %', 'orange'], ['bad', 'Rot', 'mehr Arbeit als Wachzeit, so nicht schaffbar', 'red']];
+    body = `<div class="pz-big"><span class="st ${cls}">${short ? 'keiner' : esc(fmtSlack(m, s))}</span></div>
+      <div class="group">
+        <div class="cell"><span class="cell-l">Wachzeit bis zur Deadline<span class="cell-sub">bis ${esc(fmtWhen(dl, c.now))}, wach von ${s.windowStart} bis ${s.windowEnd}</span></span><b class="cell-v">${fmtH(m.T)}</b></div>
+        <div class="cell"><span class="cell-l">Arbeit, die noch fehlt<span class="cell-sub">${t.progress} % erledigt${m.f !== 1 ? `, mit deinem Schätzfaktor ${fmtF(m.f)}` : ''}</span></span><b class="cell-v">− ${fmtH(m.R)}</b></div>
+        <div class="cell"><span class="cell-l"><b>Puffer</b></span><b class="cell-v st ${cls}">${short ? `es fehlen ${fmtH(-m.slackH)}` : fmtH(m.slackH)}</b></div>
+      </div>
+      ${!short && m.slackH >= wl ? `<p class="grp-f">${fmtH(m.slackH)} sind ${nf1.format(m.slackH / wl)} Wachtage. Ein Wachtag hat bei dir ${fmtH(wl)}.</p>` : ''}
+      <h3 class="grp-h">Was die Farbe bedeutet</h3>
+      <div class="group">${legend.map(([k, l, d, st]) => `<div class="cell"><span class="st ${k}">${l}</span><span class="cell-l"><span class="cell-sub">${d}</span></span><span class="ck">${m.status === st ? IC.check : ''}</span></div>`).join('')}</div>
+      <p class="grp-f">${short ? 'Bis zur Deadline bleibt weniger Wachzeit, als die Aufgabe noch braucht.' : `Diese Aufgabe braucht ${fmtShare(m.load)} deiner Wachzeit bis zur Deadline.`}</p>`;
+  }
+  openSheet(`<div class="detail"><h2 class="d-title">Puffer: ${esc(t.title)}</h2>${intro}${body}</div>`, null, fromDetail ? { back: id, done: true } : { done: true });
+}
+
+/* ---------- Rendern ---------- */
+const main = $('#main'), nav = $('#nav');
+const TITLES = { jetzt: 'Jetzt', alle: 'Alle Aufgaben', erledigt: 'Erledigt', einstellungen: 'Einstellungen' };
+let swipe = null;
+function renderAll(force) {
+  if (!force) {
+    const a = document.activeElement;
+    if (swipe || drag || (a && main.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) { S.dirty = true; return; }
+  }
+  S.dirty = false;
+  const c = ctx();
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === S.view)));
+  const openN = c.all.filter(t => !t.completedAt && !plannedAt(t, c.now)).length;
+  const plannedN = c.all.filter(t => !t.completedAt && plannedAt(t, c.now)).length;
+  $('#cnt-open').textContent = openN ? String(openN) : '';
+  $('#fab').hidden = S.mode === 'loading' || !(S.view === 'jetzt' || S.view === 'alle') || (S.ready && !c.all.length && S.view === 'jetzt') || (S.view === 'alle' && S.reorder);
+  $('#lt-t').textContent = $('#nav-t').textContent = TITLES[S.view];
+  $('#lt-over').textContent = S.view === 'jetzt' ? fmtLong.format(new Date(c.now))
+    : S.view === 'alle' && S.ready && (openN || plannedN) ? `${openN} offen${plannedN ? ` · ${plannedN} geplant` : ''}` : '';
+  main.innerHTML = S.view === 'alle' ? renderAlle(c) : S.view === 'erledigt' ? renderErledigt(c) : S.view === 'einstellungen' ? renderSettings(c) : renderJetzt(c);
+  updateNav();
+}
+// Kleine Titelleiste oben, sobald die große Überschrift weggescrollt ist.
+function updateNav() { nav.classList.toggle('on', $('#lt-t').getBoundingClientRect().bottom < nav.offsetHeight - 6); }
+addEventListener('scroll', updateNav, { passive: true });
+main.addEventListener('focusout', () => { setTimeout(() => { if (S.dirty) renderAll(false); }, 60); });
+function setView(v) {
+  S.view = v; S.reorder = false;
+  lsSet('nextup:view', v);
+  renderAll(true);
+  scrollTo({ top: 0 });
+  updateNav();
+}
+
+/* ---------- Toast & Sheets ---------- */
+let toastTimer = null;
+function toast(msg, action, label) {
+  const el = $('#toast');
+  el.innerHTML = `<span>${esc(msg)}</span>${action ? `<button type="button" id="toast-act">${esc(label || 'Rückgängig')}</button>` : ''}`;
+  el.hidden = false;
+  if (action) $('#toast-act').onclick = () => { el.hidden = true; action(); };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, action ? 6000 : 3200);
+}
+const sheet = $('#sheet'), panel = $('#sheet-panel'), sheetBody = $('#sheet-body'), sheetNav = $('#sheet-nav');
+let lastFocus = null;
+// Kopfzeile wie in iOS: links Abbrechen, Mitte Titel, rechts Sichern oder Fertig. Ohne Angabe nur ein ✕.
+function sheetHead(h) {
+  if (!h) return `<span></span><span class="sn-t"></span><button type="button" class="sheet-x sn-r" data-action="close" aria-label="Schließen">${IC.x}</button>`;
+  const L = h.back ? `<button type="button" class="nbtn sn-l" data-action="open" data-id="${h.back}">‹ Zurück</button>`
+    : h.cancel ? `<button type="button" class="nbtn sn-l" data-action="close">${esc(h.cancel)}</button>` : '<span></span>';
+  const R = h.submit ? `<button type="submit" class="nbtn b sn-r" form="${h.submit[0]}">${esc(h.submit[1])}</button>`
+    : h.done ? '<button type="button" class="nbtn b sn-r" data-action="close">Fertig</button>' : '<span></span>';
+  return `${L}<span class="sn-t">${esc(h.title || '')}</span>${R}`;
+}
+function openSheet(html, mount, head) {
+  if (sheet.hidden) lastFocus = document.activeElement;
+  sheetNav.innerHTML = sheetHead(head);
+  sheetBody.innerHTML = html;
+  panel.style.transform = ''; panel.style.transition = '';
+  sheet.hidden = false;
+  panel.scrollTop = 0;
+  document.body.classList.add('locked');
+  const h = sheetBody.querySelector('h2');
+  panel.setAttribute('aria-label', head && head.title ? head.title : h ? h.textContent : 'Dialog');
+  if (mount) mount(sheetBody);
+  setTimeout(() => { const f = sheetBody.querySelector('[data-autofocus]'); (f || panel).focus({ preventScroll: true }); }, 40);
+}
+function closeSheet() {
+  if (sheet.hidden) return;
+  sheet.hidden = true; sheetBody.innerHTML = ''; sheetNav.innerHTML = '';
+  panel.style.transform = ''; panel.style.transition = '';
+  document.body.classList.remove('locked');
+  if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+  renderAll(true);
+}
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
+// Sheet am Griff nach unten wischen schließt es.
+{
+  const grab = $('#sheet-grab');
+  let g = null;
+  grab.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; g = { y0: e.clientY, dy: 0, pid: e.pointerId }; grab.setPointerCapture(e.pointerId); panel.style.transition = 'none'; });
+  grab.addEventListener('pointermove', e => { if (!g || e.pointerId !== g.pid) return; g.dy = Math.max(0, e.clientY - g.y0); panel.style.transform = `translateY(${g.dy}px)`; });
+  const end = () => {
+    if (!g) return;
+    const d = g.dy; g = null;
+    panel.style.transition = 'transform .2s ease';
+    if (d > 90) { panel.style.transform = 'translateY(100%)'; setTimeout(closeSheet, 180); }
+    else panel.style.transform = '';
+  };
+  grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
+}
+// Tastatur auf dem iPhone: das Sheet bleibt über der Tastatur.
+function fitViewport() {
+  const vv = window.visualViewport; if (!vv) return;
+  document.documentElement.style.setProperty('--kb', Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px');
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitViewport); visualViewport.addEventListener('scroll', fitViewport); }
+
+/* ---------- Aufgaben ändern ---------- */
+function upsert(t) { S.tasks.set(t.id, t); persistTask(t); renderAll(true); }
+function remove(id) { S.tasks.delete(id); persistDelete(id); renderAll(true); }
+const elapsedMin = t => t.timerStart ? Math.min(720, Math.max(0, Math.round((Date.now() - Date.parse(t.timerStart)) / 60000))) : 0;
+// Fortschritt zu Beginn der gemessenen Zeit: beim Timer der Stand beim Start, sonst der aktuelle.
+const sessionFrom = (t, mins) => mins && t.timerFrom != null ? t.timerFrom : t.progress;
+// Merkt sich den Stand vom Tagesbeginn, damit NextUp weiß, wie viel du heute geschafft hast.
+function setProgress(t, p) {
+  const d0 = startOfDay(Date.now());
+  if (!t.day || t.day.at !== d0) t.day = { at: d0, p0: t.progress };
+  t.progress = p;
+}
+// Text für den Moment, in dem das Tagesziel erreicht wird; sonst null.
+function goalReachedText(before, after) {
+  const now = Date.now(), a = goalState(before, now), b = goalState(after, now);
+  if (!b || !b.met || (a && a.met)) return null;
+  const m = analyze(after, ctx());
+  return m.jon || m.status === 'red' || m.status === 'overdue'
+    ? `Tagesziel geschafft. Wegen der knappen Deadline bleibt „${after.title}“ trotzdem vorn.`
+    : `Tagesziel geschafft. „${after.title}“ macht für heute Platz.`;
+}
+function markDone(id, prevOverride) {
+  const t0 = S.tasks.get(id); if (!t0) return;
+  const prev = prevOverride || clone(t0), t = clone(t0);
+  const mins = elapsedMin(t);
+  if (t.progress !== 100 || mins) t.timeLog = t.timeLog.concat({ at: iso(), minutes: mins, from: sessionFrom(t, mins), progressAfter: 100 }).slice(-200);
+  setProgress(t, 100); t.completedAt = iso(); t.snoozedUntil = null; t.timerStart = null; t.timerFrom = null;
+  t.steps.forEach(x => { if (!x.done) { x.done = true; x.doneAt = iso(); } });
+  const next = spawnNext(t);
+  upsert(t);
+  toast(doneText(t, next), undoDone(prev, next));
+}
+
+/* Wiederkehrend: Nach dem Erledigen oder Überspringen legt NextUp die nächste Aufgabe der Reihe an. */
+function makeNext(t, now, s) {
+  if (!t.repeat || !t.deadline) return null;
+  const prevDue = Date.parse(t.deadline), doneAt = Date.parse(t.completedAt) || now;
+  const due = nextDue(t.repeat, prevDue, doneAt, now);
+  if (!due) return null;
+  const { at } = planStart(t.repeat.after ? doneAt : prevDue, due, s);
+  return normTask({
+    title: t.title, notes: t.notes, priority: t.priority, deadline: new Date(due).toISOString(),
+    estimateMin: t.estimateMin, estimateOrigMin: t.estimateMin, estimateMeasured: t.estimateMeasured, origMeasured: t.estimateMeasured,
+    progress: 0, steps: t.steps.map(x => ({ id: sid(), t: x.t, done: false })), repeat: clone(t.repeat), seriesId: t.seriesId || t.id, goal: t.goal ? clone(t.goal) : null,
+    startAt: at > now ? new Date(at).toISOString() : null, createdAt: new Date(now).toISOString(),
+  }, newId());
+}
+// t ist die gerade abgeschlossene Kopie; sie merkt sich die neue Aufgabe, damit „Wieder öffnen“ sie zurücknehmen kann.
+function spawnNext(t) {
+  if (t.spawnedId && S.tasks.has(t.spawnedId)) return null;
+  const next = makeNext(t, Date.now(), S.settings);
+  if (!next) return null;
+  t.seriesId = t.seriesId || t.id; t.spawnedId = next.id;
+  S.tasks.set(next.id, next); persistTask(next);
+  return next;
+}
+function dropQuiet(id) { if (S.tasks.has(id)) { S.tasks.delete(id); persistDelete(id); } }
+const doneText = (t, next) => next ? `Erledigt. Nächstes Mal ${fmtWhen(deadlineMs(next), Date.now())}.` : `„${t.title}“ erledigt`;
+const undoDone = (prev, next) => () => { if (next) dropQuiet(next.id); upsert(prev); };
+function skip(id) {
+  const t0 = S.tasks.get(id); if (!t0 || !t0.repeat) return;
+  const prev = clone(t0), t = clone(t0);
+  const mins = elapsedMin(t);
+  if (mins) t.timeLog = t.timeLog.concat({ at: iso(), minutes: mins, from: sessionFrom(t, mins), progressAfter: t.progress }).slice(-200);
+  t.completedAt = iso(); t.skipped = true; t.snoozedUntil = null; t.timerStart = null; t.timerFrom = null;
+  const next = spawnNext(t);
+  upsert(t);
+  toast(next ? `Übersprungen. Nächstes Mal ${fmtWhen(deadlineMs(next), Date.now())}.` : 'Übersprungen', undoDone(prev, next));
+}
+function unplan(id) {
+  const t0 = S.tasks.get(id); if (!t0) return;
+  const prev = clone(t0), t = clone(t0);
+  t.startAt = null;
+  upsert(t);
+  toast('Wird jetzt schon angezeigt', () => upsert(prev));
+}
+// Gemessene Dauer früherer Male derselben Reihe (nur vollständig gemessene), neueste zuerst.
+function seriesHistory(t) {
+  const key = t.seriesId || t.id;
+  return [...S.tasks.values()]
+    .filter(x => x.id !== t.id && x.completedAt && !x.skipped && (x.seriesId || x.id) === key)
+    .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt))
+    .map(x => { const smp = taskSample({ ...x, origMeasured: false }, 0); return smp && smp.D >= 90 ? smp.M / (smp.D / 100) : null; })
+    .filter(m => m != null);
+}
+function adoptHistory(id, mins) {
+  const t0 = S.tasks.get(id); if (!t0 || !(mins > 0)) return;
+  const prev = clone(t0), t = clone(t0);
+  t.estimateMin = mins; t.estimateGuessed = false; t.estimateMeasured = true;
+  upsert(t); openDetail(id);
+  toast(`Schätzung auf ${fmtH(mins / 60)} gesetzt`, () => { upsert(prev); if (!sheet.hidden) openDetail(id); });
+}
+function snooze(id) {
+  const t0 = S.tasks.get(id); if (!t0) return;
+  const prev = clone(t0), t = clone(t0);
+  t.snoozedUntil = new Date(Date.now() + 2 * HOUR).toISOString();
+  upsert(t);
+  toast('Für 2 Stunden ausgeblendet', () => upsert(prev));
+}
+function unsnooze(ids) {
+  for (const id of ids) { const t = clone(S.tasks.get(id)); t.snoozedUntil = null; S.tasks.set(id, t); persistTask(t); }
+  renderAll(true);
+}
+function del(id) {
+  const t = S.tasks.get(id); if (!t) return;
+  const prev = clone(t);
+  remove(id);
+  toast(prev.repeat && !prev.completedAt ? `„${prev.title}“ gelöscht, die Wiederholung endet.` : `„${prev.title}“ gestrichen`, () => upsert(prev));
+}
+// Wieder öffnen nimmt die schon angelegte nächste Aufgabe zurück, solange daran noch nichts passiert ist.
+function reopen(id) {
+  const t = clone(S.tasks.get(id)); if (!t) return;
+  const n = t.spawnedId ? S.tasks.get(t.spawnedId) : null;
+  if (n && !n.completedAt && !n.progress && !n.timeLog.length && !n.timerStart) dropQuiet(n.id);
+  t.completedAt = null; t.skipped = false; t.spawnedId = n && S.tasks.has(n.id) ? n.id : null;
+  if (t.progress >= 100) setProgress(t, t.steps.length && t.steps.some(x => !x.done) ? stepPct(t.steps) : 90);
+  upsert(t);
+  toast('Wieder offen');
+}
+function timerStart(id) {
+  for (const o of S.tasks.values()) {
+    if (!o.timerStart || o.id === id) continue;
+    const t = clone(o), mins = elapsedMin(t);
+    if (mins) t.timeLog = t.timeLog.concat({ at: iso(), minutes: mins, from: sessionFrom(t, mins), progressAfter: t.progress }).slice(-200);
+    t.timerStart = null; t.timerFrom = null;
+    S.tasks.set(t.id, t); persistTask(t);
+    toast(`Timer bei „${t.title}“ gestoppt, ${fmtH(mins / 60)} gemessen`);
+  }
+  const t = clone(S.tasks.get(id)); if (!t) return;
+  t.timerStart = iso(); t.timerFrom = t.progress; t.snoozedUntil = null;
+  upsert(t);
+}
+function timerStop(id) {
+  const t = clone(S.tasks.get(id)); if (!t || !t.timerStart) return;
+  const mins = elapsedMin(t), at = iso();
+  if (mins) t.timeLog = t.timeLog.concat({ at, minutes: mins, from: sessionFrom(t, mins), progressAfter: t.progress }).slice(-200);
+  t.timerStart = null; t.timerFrom = null;
+  upsert(t);
+  openProgress(id, mins ? { session: { at, minutes: mins } } : { info: 'Wie weit bist du jetzt?' });
+}
+function toggleStep(id, stepId, done) {
+  const t0 = S.tasks.get(id); if (!t0) return;
+  const t = clone(t0), st = t.steps.find(x => x.id === stepId); if (!st) return;
+  st.done = done; st.doneAt = done ? iso() : null;
+  setProgress(t, stepPct(t.steps));
+  if (t.progress >= 100) { S.tasks.set(id, t); closeSheet(); markDone(id, clone(t0)); return; }
+  const msg = goalReachedText(t0, t);
+  upsert(t); refreshDetail(id);
+  if (msg) toast(msg, () => { upsert(clone(t0)); refreshDetail(id); });
+}
+function addStep(id, text) {
+  const t = clone(S.tasks.get(id)); if (!t) return;
+  if (t.steps.length >= 30) { toast('Höchstens 30 Schritte pro Aufgabe.'); return; }
+  t.steps.push({ id: sid(), t: text.slice(0, 140), done: false, doneAt: null });
+  setProgress(t, stepPct(t.steps));
+  upsert(t); refreshDetail(id);
+}
+// Heute trotzdem weiterarbeiten, obwohl das Tagesziel geschafft ist.
+function goalOver(id) {
+  const t0 = S.tasks.get(id); if (!t0) return;
+  const prev = clone(t0), t = clone(t0);
+  t.goalOver = startOfDay(Date.now());
+  upsert(t);
+  toast(`„${t.title}“ ist für heute wieder in deiner Liste`, () => upsert(prev));
+}
+/* Eigene Reihenfolge: gilt für heute, morgen sortiert NextUp wieder selbst. */
+function setManual(ids, msg) {
+  const before = S.settings.manual ? clone(S.settings.manual) : null;
+  S.settings.manual = ids ? { at: startOfDay(Date.now()), ids } : null;
+  S.topId = null;
+  persistSettings(); renderAll(true);
+  toast(msg, () => { S.settings.manual = before; S.topId = null; persistSettings(); renderAll(true); });
+}
+function makeTop(id) {
+  const t = S.tasks.get(id); if (!t) return;
+  const c = ctx(), ids = rank(c.all, c, S.topId).order.map(x => x.id).filter(x => x !== id);
+  setManual([id].concat(ids), `„${t.title}“ steht jetzt oben. Gilt für heute.`);
+}
+function startReorder() {
+  const c = ctx();
+  S.view = 'alle'; lsSet('nextup:view', 'alle'); S.sort = 'score'; S.filter = 'open';
+  S.reorder = true; S.roIds = rank(c.all, c, S.topId).order.map(t => t.id);
+  renderAll(true); scrollTo({ top: 0 }); updateNav();
+}
+function finishReorder() {
+  const c = ctx(), auto = rank(c.all, { ...c, manual: null }, null).order.map(t => t.id);
+  const ids = S.roIds || [];
+  const was = !!c.manual;
+  S.reorder = false;
+  if (ids.join() === auto.join()) { if (was) setManual(null, 'NextUp sortiert wieder selbst'); else renderAll(true); return; }
+  setManual(ids, 'Reihenfolge gespeichert. Gilt für heute.');
+}
+function logDel(id, at) {
+  const t0 = S.tasks.get(id); if (!t0) return;
+  const prev = clone(t0), t = clone(t0), e = t.timeLog.find(x => x.at === at); if (!e) return;
+  const mins = e.minutes; e.minutes = 0;
+  upsert(t); openDetail(id);
+  toast(`${fmtH(mins / 60)} entfernt`, () => { upsert(prev); if (!sheet.hidden) openDetail(id); });
+}
+function delStep(id, stepId) {
+  const t = clone(S.tasks.get(id)); if (!t) return;
+  t.steps = t.steps.filter(x => x.id !== stepId);
+  if (t.steps.length) setProgress(t, stepPct(t.steps));
+  upsert(t); refreshDetail(id);
+}
+/* ---------- Formular: Aufgabe anlegen / bearbeiten ---------- */
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function openForm(id) {
+  const t = id ? S.tasks.get(id) : null;
+  if (id && !t) return;
+  const prio = t ? t.priority : 5;
+  const dl = t && t.deadline ? new Date(t.deadline) : null;
+  const dlTime = dl ? (dl.getHours() === 23 && dl.getMinutes() === 59 ? '' : fmtClock(dl)) : '';
+  // Einheit: bei bestehenden Aufgaben die, in der die Zahl glatt ist, sonst die zuletzt benutzte.
+  const known = t && !t.estimateGuessed;
+  const unit = known ? (t.estimateMin < 60 || t.estimateMin % 30 ? 'min' : 'h') : (lsGet('nextup:estUnit') === 'min' ? 'min' : 'h');
+  const estVal = known ? (unit === 'h' ? nfHours.format(t.estimateMin / 60) : String(t.estimateMin)) : '';
+  const estChips = [[15, '15 min'], [30, '30 min'], [60, '1 h'], [120, '2 h'], [240, '4 h'], [480, '8 h']];
+  const g = t && t.goal;
+  const gUnit = g && g.unit === 'min' && g.n >= 60 && g.n % 30 === 0 ? 'h' : 'min';
+  const gVal = !g ? '' : g.unit === 'min' && gUnit === 'h' ? nfHours.format(g.n / 60) : String(g.n);
+  const steps = t && t.steps.length ? t.steps : [null];
+  openSheet(`<form class="form" id="tf" data-id="${t ? t.id : ''}" data-cur-prio="${prio}" data-eu="${unit}" novalidate>
+    <div class="fsec"><div class="group" id="tf-title-fs"><label class="sr" for="tf-title">Titel</label>
+      <input class="inp-cell" id="tf-title" maxlength="140" placeholder="Titel" value="${esc(t ? t.title : '')}"${t ? '' : ' data-autofocus'} autocomplete="off" enterkeyhint="next" aria-describedby="tf-title-err"></div>
+      <p class="err" id="tf-title-err" hidden></p></div>
+    <fieldset id="tf-est-fs"><legend>Geschätzter Aufwand</legend><div class="group pad">
+      <div class="pills">${estChips.map(([m, l]) => `<button type="button" class="pill" data-est="${m}" aria-pressed="${known && t.estimateMin === m}">${l}</button>`).join('')}</div>
+      <div class="inline"><label class="sr" for="tf-est">Eigene Dauer</label><input class="inp" id="tf-est" inputmode="decimal" placeholder="${unit === 'h' ? 'z. B. 1,5' : 'z. B. 45'}" value="${estVal}" autocomplete="off" aria-describedby="tf-est-err">
+        ${segHTML('est-unit', unit, 'Einheit für den Aufwand')}</div>
+      ${t && t.estimateGuessed ? '<p class="hint">Für diese Aufgabe fehlt noch eine Schätzung.</p>' : ''}
+      <p class="fac-hint" id="tf-fac" hidden></p>
+      <p class="hint" id="tf-big"${t && t.estimateMin >= 480 ? '' : ' hidden'}>Das ist eine große Aufgabe. Teil sie in Schritte auf, dann siehst du den Fortschritt besser.</p>
+      <p class="err" id="tf-est-err" hidden></p></div></fieldset>
+    <fieldset><legend>Priorität <span class="prio-l" id="tf-prio-l">${prio} · ${prioLabel(prio)}</span></legend><div class="group pad">
+      <div class="prio-pick">${Array.from({ length: 10 }, (_, i) => i + 1).map(p => `<button type="button" class="pb-${prioCls(p)}" data-prio="${p}" aria-pressed="${p === prio}" aria-label="Priorität ${p}">${p}</button>`).join('')}</div></div></fieldset>
+    <fieldset><legend>Deadline <span class="opt">· optional</span></legend><div class="group pad">
+      <div class="pills">${[['today', 'Heute'], ['tomorrow', 'Morgen'], ['friday', 'Freitag'], ['nextweek', 'Nächste Woche'], ['none', 'Keine']].map(([k, l]) => `<button type="button" class="pill" data-dl="${k}">${l}</button>`).join('')}</div>
+      <div class="two"><div class="fld"><label class="lbl" for="tf-date">Datum</label><input type="date" class="inp" id="tf-date" value="${dl ? ymd(dl) : ''}"></div>
+        <div class="fld"><label class="lbl" for="tf-time">Uhrzeit · optional</label><input type="time" class="inp" id="tf-time" value="${dlTime}"></div></div>
+      <p class="hint">Ohne Uhrzeit gilt 23:59.</p></div></fieldset>
+    <fieldset id="tf-steps-fs"><legend>Schritte <span class="opt">· optional</span></legend>
+      <div class="group" id="tf-steps">${steps.map((st, i) => stepRowHTML(st, i)).join('')}
+        <button type="button" class="step-new" data-srow-add>${IC.plus}<span>Schritt hinzufügen</span></button></div>
+      <p class="grp-f">Mit Schritten ergibt sich der Fortschritt von selbst: Jeder abgehakte Schritt zählt.</p></fieldset>
+    ${goalFieldsetHTML(g, gUnit, gVal)}
+    ${repeatFieldsetHTML(t ? t.repeat : null)}
+    <div class="fsec"><label class="grp-h" for="tf-notes">Notiz <span class="opt">· optional</span></label><div class="group"><textarea class="inp-cell" id="tf-notes" rows="2" maxlength="4000">${esc(t ? t.notes : '')}</textarea></div></div>
+    ${t ? `<div class="group"><button type="button" class="cell danger" data-action="delete" data-id="${t.id}">Aufgabe löschen</button></div>` : ''}
+  </form>`, () => { updateEstUI(); updateRepUI(); updateGoalUI(); }, { title: t ? 'Bearbeiten' : 'Neue Aufgabe', cancel: 'Abbrechen', submit: ['tf', t ? 'Sichern' : 'Hinzufügen'] });
+}
+const segHTML = (key, cur, label) => `<div class="seg" role="group" aria-label="${label}">${[['min', 'Min'], ['h', 'Std']].map(([v, l]) => `<button type="button" data-${key}="${v}" aria-pressed="${v === cur}" aria-label="${v === 'h' ? 'Stunden' : 'Minuten'}">${l}</button>`).join('')}</div>`;
+
+/* ---------- Formular: Schritte als einzelne Felder ---------- */
+let srowN = 0;
+const stepRowHTML = (st, i) => { const n = ++srowN; return `<div class="srow" data-sid="${st ? st.id : ''}"${st && st.done ? ' data-done="1"' : ''}>
+  <span class="srow-n" aria-hidden="true">${st && st.done ? IC.check : i + 1}</span><label class="sr" for="tf-s${n}">Schritt ${i + 1}</label>
+  <input class="inp-cell" id="tf-s${n}" maxlength="140" placeholder="${i ? 'Nächster Schritt' : 'Erster Schritt (optional)'}" value="${esc(st ? st.t : '')}" autocomplete="off" enterkeyhint="next">
+  <button type="button" class="step-x" data-srow-del aria-label="Schritt entfernen">${IC.x}</button></div>`; };
+const stepRows = () => [...document.querySelectorAll('#tf-steps .srow')];
+function renumberSteps() {
+  stepRows().forEach((r, i) => {
+    if (!r.dataset.done) r.querySelector('.srow-n').textContent = String(i + 1);
+    r.querySelector('input').placeholder = i ? 'Nächster Schritt' : 'Erster Schritt (optional)';
+    r.querySelector('label').textContent = 'Schritt ' + (i + 1);
+  });
+}
+function addStepRow(focus) {
+  const rows = stepRows();
+  if (rows.length >= 30) { toast('Höchstens 30 Schritte pro Aufgabe.'); return; }
+  $('#tf-steps .step-new').insertAdjacentHTML('beforebegin', stepRowHTML(null, rows.length));
+  renumberSteps();
+  if (focus) { const all = stepRows(); all[all.length - 1].querySelector('input').focus(); }
+  updateGoalUI();
+}
+function delStepRow(row) {
+  if (stepRows().length <= 1) {
+    row.dataset.sid = ''; delete row.dataset.done;
+    const inp = row.querySelector('input'); inp.value = ''; inp.focus();
+  } else row.remove();
+  renumberSteps(); updateGoalUI();
+}
+const formSteps = () => stepRows().map(r => ({ sid: r.dataset.sid || '', done: !!r.dataset.done, t: r.querySelector('input').value.trim() })).filter(x => x.t);
+
+/* ---------- Formular: Tagesziel ---------- */
+function goalFieldsetHTML(g, gUnit, gVal) {
+  const k = g ? g.unit : 'none';
+  return `<fieldset id="tf-goal-fs" data-gk="${k}" data-gu="${gUnit}"><legend>Tagesziel <span class="opt">· optional</span></legend><div class="group pad">
+    <div class="pills">${[['none', 'Keins'], ['steps', 'Schritte'], ['pct', 'Prozent'], ['min', 'Zeit']].map(([v, l]) => `<button type="button" class="pill" data-goal="${v}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>
+    <div class="inline" id="tf-goal-row"${k === 'none' ? ' hidden' : ''}><label class="sr" for="tf-goal-n">Menge pro Tag</label>
+      <input class="inp inp-sm" id="tf-goal-n" inputmode="decimal" maxlength="5" value="${gVal}" autocomplete="off" aria-describedby="tf-goal-err">
+      <span id="tf-goal-u"></span>${segHTML('goal-unit', gUnit, 'Einheit für das Tagesziel')}<span>pro Tag</span></div>
+    <div class="goal-sug" id="tf-goal-sug" hidden><span id="tf-goal-sug-t"></span><button type="button" class="btn btn-sm btn-tint" data-goal-apply>Übernehmen</button></div>
+    <p class="hint" id="tf-goal-sum" hidden>Hast du dein Tagesziel geschafft, macht die Aufgabe für heute Platz und NextUp zeigt dir die nächste. Morgen ist sie wieder dabei.</p>
+    <p class="err" id="tf-goal-err" hidden></p></div></fieldset>`;
+}
+function estMinutes() { const v = parseHours($('#tf-est').value); return v > 0 ? ($('#tf').dataset.eu === 'h' ? v * 60 : v) : NaN; }
+// Vorschlag aus Deadline und Restarbeit: so viel pro Tag, dass du rechtzeitig fertig wirst.
+function goalSuggestion(k) {
+  const dl = formDeadline(), now = Date.now();
+  if (dl == null) return { text: 'Mit einer Deadline schlägt NextUp dir vor, wie viel du pro Tag schaffen musst.' };
+  if (dl <= now) return null;
+  const s = S.settings, days = Math.max(1, Math.ceil(awakeHours(now, dl, s) / wakeLen(s) - 0.05));
+  const form = $('#tf'), base = form.dataset.id ? S.tasks.get(form.dataset.id) : null, p = base ? base.progress : 0;
+  const fin = `, dann bist du bis ${fmtWhen(dl, now)} fertig.`;
+  if (k === 'steps') {
+    const open = formSteps().filter(x => !x.done).length;
+    if (!open) return { text: 'Trag oben Schritte ein, dann schlägt NextUp vor, wie viele pro Tag nötig sind.' };
+    const n = Math.ceil(open / days);
+    return { n, text: `${n} ${n === 1 ? 'Schritt' : 'Schritte'} pro Tag${fin}` };
+  }
+  if (k === 'pct') { const n = Math.max(5, Math.min(100, Math.ceil((100 - p) / days / 5) * 5)); return { n, text: `${n} % pro Tag${fin}` }; }
+  const est = estMinutes();
+  if (!(est > 0)) return { text: 'Trag oben den Aufwand ein, dann schlägt NextUp eine Zeit pro Tag vor.' };
+  const n = Math.max(5, Math.ceil(est * factorFor(base || {}, ctx()) * (1 - p / 100) / days / 5) * 5);
+  return { n, text: `${fmtH(n / 60)} pro Tag${fin}` };
+}
+function updateGoalUI() {
+  const fs = $('#tf-goal-fs'); if (!fs) return;
+  const k = fs.dataset.gk, on = k !== 'none';
+  fs.querySelectorAll('[data-goal]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.goal === k)));
+  fs.querySelectorAll('[data-goal-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.goalUnit === fs.dataset.gu)));
+  $('#tf-goal-row').hidden = !on;
+  $('#tf-goal-row .seg').hidden = k !== 'min';
+  const u = $('#tf-goal-u'); u.textContent = k === 'steps' ? 'Schritte' : k === 'pct' ? '%' : ''; u.hidden = k === 'min';
+  $('#tf-goal-sum').hidden = !on;
+  const sug = $('#tf-goal-sug'), x = on ? goalSuggestion(k) : null;
+  sug.hidden = !x;
+  if (!x) return;
+  $('#tf-goal-sug-t').textContent = x.n ? 'Vorschlag: ' + x.text : x.text;
+  sug.dataset.n = x.n || '';
+  sug.querySelector('[data-goal-apply]').hidden = !x.n;
+}
+function readGoal() {
+  const fs = $('#tf-goal-fs'), k = fs ? fs.dataset.gk : 'none';
+  if (k === 'none') return { goal: null };
+  const raw = $('#tf-goal-n').value.trim(), v = parseHours(raw);
+  if (!raw) return { error: 'Gib an, wie viel du pro Tag schaffen willst, oder tipp auf „Übernehmen“.' };
+  if (k === 'steps') return Number.isInteger(v) && v >= 1 && v <= 30 ? { goal: { unit: k, n: v } } : { error: 'Gib die Schritte pro Tag als ganze Zahl von 1 bis 30 an.' };
+  if (k === 'pct') return v >= 1 && v <= 100 ? { goal: { unit: k, n: Math.round(v) } } : { error: 'Gib einen Wert von 1 bis 100 % an.' };
+  const m = fs.dataset.gu === 'h' ? v * 60 : v;
+  return m >= 1 && m <= 1440 ? { goal: { unit: 'min', n: Math.round(m) } } : { error: 'Gib die Zeit pro Tag an, höchstens 24 Stunden.' };
+}
+
+/* ---------- Formular: Wiederholen ---------- */
+const REP_PRESETS = { daily: { unit: 'day', every: 1 }, weekdays: { unit: 'week', every: 1, days: [1, 2, 3, 4, 5] }, weekly: { unit: 'week', every: 1 }, monthly: { unit: 'month', every: 1 } };
+function repKey(r) {
+  if (!r) return 'none';
+  if (r.every === 1 && !r.after) {
+    if (r.unit === 'day') return 'daily';
+    if (r.unit === 'month') return 'monthly';
+    if (r.unit === 'week' && !r.days.length) return 'weekly';
+    if (r.unit === 'week' && isWorkdays(r.days)) return 'weekdays';
+  }
+  return 'custom';
+}
+function repeatFieldsetHTML(r) {
+  const k = repKey(r), c = k === 'custom' && r ? r : { every: 2, unit: 'day', days: [], after: false };
+  return `<fieldset id="tf-rep-fs" data-rep-key="${k}"><legend>Wiederholen <span class="opt">· optional</span></legend><div class="group pad">
+    <div class="pills">${[['none', 'Nie'], ['daily', 'Täglich'], ['weekdays', 'Werktags'], ['weekly', 'Wöchentlich'], ['monthly', 'Monatlich'], ['custom', 'Eigene']]
+      .map(([v, l]) => `<button type="button" class="pill" data-rep="${v}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>
+    <div class="rep-custom" id="tf-rep-custom"${k === 'custom' ? '' : ' hidden'}>
+      <div class="inline"><span>Alle</span><label class="sr" for="tf-rep-n">Abstand</label><input class="inp inp-sm" id="tf-rep-n" inputmode="numeric" maxlength="3" value="${c.every}" autocomplete="off" aria-describedby="tf-rep-err">
+        <label class="sr" for="tf-rep-unit">Einheit</label><select class="sel-sm" id="tf-rep-unit">${[['day', 'Tage'], ['week', 'Wochen'], ['month', 'Monate']].map(([v, l]) => `<option value="${v}"${c.unit === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="wd-pick" id="tf-rep-days" role="group" aria-label="An welchen Tagen">${WEEK_ORDER.map(d => `<button type="button" data-wd="${d}" aria-pressed="${c.days.includes(d)}" aria-label="${WDL[d]}">${WD[d]}</button>`).join('')}</div>
+      <label class="switch" for="tf-rep-after"><input type="checkbox" id="tf-rep-after"${c.after ? ' checked' : ''}><span>Erst ab dem Erledigen zählen, zum Beispiel „3 Tage nach dem letzten Mal“</span></label>
+    </div>
+    <p class="hint" id="tf-rep-sum" hidden></p>
+    <p class="err" id="tf-rep-err" hidden></p></div></fieldset>`;
+}
+function formDeadline() {
+  const date = $('#tf-date').value, time = $('#tf-time').value;
+  if (!date) return null;
+  const [y, mo, d] = date.split('-').map(Number);
+  let hh = 23, mm = 59;
+  if (time) [hh, mm] = time.split(':').map(Number);
+  const x = new Date(y, mo - 1, d, hh, mm).getTime();
+  return Number.isFinite(x) ? x : null;
+}
+function readRepeat() {
+  const fs = $('#tf-rep-fs'); if (!fs) return { rule: null };
+  const k = fs.dataset.repKey || 'none';
+  if (k === 'none') return { rule: null };
+  if (REP_PRESETS[k]) return { rule: normRepeat(REP_PRESETS[k]) };
+  const n = $('#tf-rep-n').value.trim();
+  if (!/^\d{1,3}$/.test(n) || +n < 1 || +n > 365) return { error: 'Gib den Abstand als Zahl von 1 bis 365 an.' };
+  const after = $('#tf-rep-after').checked;
+  const days = [...fs.querySelectorAll('[data-wd][aria-pressed="true"]')].map(b => +b.dataset.wd);
+  return { rule: normRepeat({ unit: $('#tf-rep-unit').value, every: +n, days, after }) };
+}
+// Regel plus Tag im Monat aus der Deadline, damit „am 31.“ nicht auf den 28. abrutscht.
+const withDom = (rule, dl, keepDom) => rule && rule.unit === 'month' && !rule.after ? { ...rule, dom: keepDom || new Date(dl).getDate() } : rule;
+function updateRepUI() {
+  const fs = $('#tf-rep-fs'); if (!fs) return;
+  const k = fs.dataset.repKey || 'none';
+  fs.querySelectorAll('[data-rep]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rep === k)));
+  const custom = k === 'custom', after = $('#tf-rep-after').checked;
+  $('#tf-rep-custom').hidden = !custom;
+  $('#tf-rep-days').hidden = !(custom && $('#tf-rep-unit').value === 'week' && !after);
+  const sum = $('#tf-rep-sum'), r = readRepeat(), dl = formDeadline();
+  if (k === 'none' || r.error) { sum.hidden = true; return; }
+  if (dl == null) { sum.textContent = 'Wähl oben eine Deadline: Wann ist die Aufgabe das erste Mal fällig?'; sum.hidden = false; return; }
+  const rule = withDom(r.rule, dl), nx = nextDue(rule, dl, dl, dl), now = Date.now();
+  const lead = nx ? planStart(dl, nx, S.settings).lead : 0;
+  sum.textContent = `${repeatSentence(rule, dl)} ${nx ? `${rule.after ? 'Erledigst du sie pünktlich, ist' : 'Danach ist'} die nächste ${fmtWhen(nx, now)} fällig. ` : ''}Jede neue taucht ${leadText(lead)} in deiner Liste auf.`;
+  sum.hidden = false;
+}
+// Zeigt beim Schätzen, womit NextUp wirklich rechnet.
+function updateEstHint() {
+  const el = $('#tf-fac'), form = $('#tf'); if (!el || !form) return;
+  const F = ctx().F, m = estMinutes();
+  const base = form.dataset.id ? S.tasks.get(form.dataset.id) : null;
+  const keepsMeasured = base && base.estimateMeasured && Math.round(m) === base.estimateMin;
+  if (F === 1 || !(m > 0) || keepsMeasured) { el.hidden = true; return; }
+  el.textContent = `Mit deinem Schätzfaktor ${fmtF(F)} rechnet NextUp mit ~${fmtH(m / 60 * F)}.`;
+  el.hidden = false;
+}
+function updateEstUI() {
+  const form = $('#tf'); if (!form) return;
+  const u = form.dataset.eu, m = estMinutes();
+  form.querySelectorAll('[data-est]').forEach(b => b.setAttribute('aria-pressed', String(Math.round(m) === +b.dataset.est)));
+  form.querySelectorAll('[data-est-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.estUnit === u)));
+  $('#tf-est').placeholder = u === 'h' ? 'z. B. 1,5' : 'z. B. 45';
+  $('#tf-big').hidden = !(m >= 480);
+  updateEstHint();
+}
+function formClick(el) {
+  const form = $('#tf'); if (!form) return false;
+  if (el.dataset.prio) {
+    const p = +el.dataset.prio; form.dataset.curPrio = p;
+    form.querySelectorAll('[data-prio]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.prio === p)));
+    $('#tf-prio-l').textContent = `${p} · ${prioLabel(p)}`;
+    return true;
+  }
+  if (el.dataset.dl) {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    const k = el.dataset.dl;
+    if (k === 'none') { $('#tf-date').value = ''; $('#tf-time').value = ''; updateRepUI(); updateGoalUI(); return true; }
+    if (k === 'tomorrow') d.setDate(d.getDate() + 1);
+    if (k === 'friday') { do d.setDate(d.getDate() + 1); while (d.getDay() !== 5); }
+    if (k === 'nextweek') { do d.setDate(d.getDate() + 1); while (d.getDay() !== 1); }
+    $('#tf-date').value = ymd(d);
+    updateRepUI(); setInvalid('tf-rep', ''); updateGoalUI();
+    return true;
+  }
+  if (el.dataset.rep) {
+    $('#tf-rep-fs').dataset.repKey = el.dataset.rep;
+    setInvalid('tf-rep', ''); updateRepUI();
+    return true;
+  }
+  if (el.dataset.wd) {
+    el.setAttribute('aria-pressed', String(el.getAttribute('aria-pressed') !== 'true'));
+    updateRepUI();
+    return true;
+  }
+  if (el.dataset.est) {
+    // Eine Dauer antippen stellt die passende Einheit gleich mit ein.
+    const m = +el.dataset.est;
+    form.dataset.eu = m < 60 ? 'min' : 'h';
+    $('#tf-est').value = m < 60 ? String(m) : nfHours.format(m / 60);
+    setInvalid('tf-est', ''); updateEstUI(); updateGoalUI();
+    return true;
+  }
+  if (el.dataset.estUnit) {
+    const u = el.dataset.estUnit;
+    if (u !== form.dataset.eu) {
+      const m = estMinutes();
+      form.dataset.eu = u; lsSet('nextup:estUnit', u);
+      if (m > 0) $('#tf-est').value = u === 'h' ? nfHours.format(m / 60) : String(Math.round(m));
+    }
+    updateEstUI();
+    return true;
+  }
+  if (el.dataset.goal) {
+    $('#tf-goal-fs').dataset.gk = el.dataset.goal;
+    setInvalid('tf-goal', ''); $('#tf-goal-n').removeAttribute('aria-invalid'); updateGoalUI();
+    return true;
+  }
+  if (el.dataset.goalUnit) {
+    const fs = $('#tf-goal-fs'), u = el.dataset.goalUnit;
+    if (u !== fs.dataset.gu) {
+      const v = parseHours($('#tf-goal-n').value);
+      fs.dataset.gu = u;
+      if (v > 0) $('#tf-goal-n').value = u === 'h' ? nfHours.format(v / 60) : String(Math.round(v * 60));
+    }
+    updateGoalUI();
+    return true;
+  }
+  if (el.hasAttribute('data-goal-apply')) {
+    const fs = $('#tf-goal-fs'), n = +$('#tf-goal-sug').dataset.n;
+    if (n) { $('#tf-goal-n').value = fs.dataset.gk === 'min' && fs.dataset.gu === 'h' ? nfHours.format(n / 60) : String(n); setInvalid('tf-goal', ''); $('#tf-goal-n').removeAttribute('aria-invalid'); }
+    return true;
+  }
+  if (el.hasAttribute('data-srow-add')) { addStepRow(true); return true; }
+  if (el.hasAttribute('data-srow-del')) { delStepRow(el.closest('.srow')); return true; }
+  return false;
+}
+function parseHours(v) { const h = parseFloat(String(v).replace(',', '.')); return Number.isFinite(h) ? h : NaN; }
+function setInvalid(id, msg) {
+  const err = $('#' + id + '-err'), inp = $('#' + id), fs = $('#' + id + '-fs');
+  if (err) { err.textContent = msg; err.hidden = !msg; }
+  if (inp) inp.setAttribute('aria-invalid', String(!!msg));
+  if (fs) fs.classList.toggle('invalid', !!msg);
+}
+function saveForm(form) {
+  const id = form.dataset.id || null;
+  const title = $('#tf-title').value.trim();
+  const raw = $('#tf-est').value.trim(), u = form.dataset.eu;
+  const mins = raw ? estMinutes() : NaN;
+  const titleOk = !!title, estOk = mins >= 0.5 && mins <= 60000;
+  setInvalid('tf-title', titleOk ? '' : 'Gib der Aufgabe einen Titel.');
+  setInvalid('tf-est', estOk ? '' : raw ? (u === 'h' ? 'Gib den Aufwand in Stunden an, zum Beispiel 1,5.' : 'Gib den Aufwand in Minuten an, zum Beispiel 45.')
+    : 'Gib an, wie lange du ungefähr brauchst: Tipp auf eine Dauer oder trag sie ein.');
+  const rep = readRepeat(), dlMs = formDeadline();
+  const repMsg = rep.error || (rep.rule && dlMs == null ? 'Für eine Wiederholung braucht die Aufgabe eine Deadline: Wann ist sie das erste Mal fällig?' : '');
+  setInvalid('tf-rep', repMsg);
+  if (rep.error) $('#tf-rep-n').setAttribute('aria-invalid', 'true');
+  const steps = formSteps(), gr = readGoal();
+  const goalMsg = gr.error || (gr.goal && gr.goal.unit === 'steps' && !steps.length ? 'Für ein Tagesziel in Schritten braucht die Aufgabe Schritte. Trag oben welche ein oder wähl Prozent oder Zeit.' : '');
+  setInvalid('tf-goal', goalMsg);
+  $('#tf-goal-n').setAttribute('aria-invalid', String(!!gr.error));
+  if (!titleOk || !estOk || repMsg || goalMsg) {
+    (!titleOk ? $('#tf-title') : !estOk ? $('#tf-est-fs') : goalMsg ? $('#tf-goal-fs') : $('#tf-rep-fs')).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
+  const estMin = Math.max(1, Math.round(mins));
+  const deadline = dlMs != null ? new Date(dlMs).toISOString() : null;
+  const base = id ? S.tasks.get(id) : null;
+  const sameDl = !!base && base.deadline === deadline;
+  const repeat = withDom(rep.rule, dlMs, sameDl && base.repeat ? base.repeat.dom : null);
+  const prev = base ? clone(base) : null;
+  // Vor dem Anfangen darfst du deine Schätzung frei korrigieren. Danach bleibt die erste Schätzung der Vergleichswert fürs Lernen.
+  const started = !!base && (sumLog(base) > 0 || base.progress > 0);
+  const fields = { title, priority: +form.dataset.curPrio || 5, deadline, estimateMin: estMin, estimateGuessed: false,
+    estimateOrigMin: base && !base.estimateGuessed && started ? base.estimateOrigMin : estMin,
+    estimateMeasured: !!base && base.estimateMeasured && estMin === base.estimateMin, notes: $('#tf-notes').value,
+    // Neue Deadline von Hand: dann taucht die Aufgabe sofort auf, statt auf ihren geplanten Start zu warten.
+    repeat, startAt: sameDl ? base.startAt : null, goal: gr.goal,
+    // Schritte: bestehende behalten, ob sie abgehakt sind; neue sind offen.
+    steps: steps.slice(0, 30).map(x => { const old = base && x.sid ? base.steps.find(s => s.id === x.sid) : null; return old ? { ...old, t: x.t } : { id: sid(), t: x.t, done: false, doneAt: null }; }) };
+  if (!base) fields.createdAt = iso();
+  const t = normTask({ ...(base ? clone(base) : {}), ...fields }, id || newId());
+  if (t.steps.length && stepPct(t.steps) !== t.progress) setProgress(t, stepPct(t.steps));
+  closeSheet();
+  // Alle übrigen Schritte erledigt: dann ist die Aufgabe fertig.
+  if (base && !base.completedAt && t.steps.length && t.progress >= 100) { S.tasks.set(t.id, t); markDone(t.id, prev); return; }
+  upsert(t);
+  if (prev) toast('Gespeichert', () => upsert(prev));
+  else toast(`„${t.title}“ hinzugefügt${t.repeat ? ', ' + repeatShort(t.repeat) : ''}`, () => remove(t.id));
+}
+
+/* ---------- Fortschritt ---------- */
+// opt.session: gerade gestoppte Timer-Sitzung {at, minutes}; die Minuten lassen sich hier korrigieren.
+function openProgress(id, opt) {
+  const t = S.tasks.get(id); if (!t) return;
+  const ses = opt && opt.session && t.timeLog.some(e => e.at === opt.session.at) ? opt.session : null;
+  const logged = sumLog(t);
+  const withSteps = t.steps.length > 0;
+  const long = ses && ses.minutes >= 180;
+  const info = ses ? (long ? `Der Timer lief ${fmtH(ses.minutes / 60)}. Falls du zwischendurch aufgehört hast, korrigier die Zeit unten.` : `${fmtH(ses.minutes / 60)} gemessen. Wie weit bist du jetzt?`) : opt && opt.info;
+  const timeFs = ses
+    ? `<fieldset id="pf-min-fs"><legend>Gemessene Zeit</legend><div class="group pad">
+      <div class="inline"><label class="sr" for="pf-min">Minuten</label><input class="inp" id="pf-min" inputmode="numeric" maxlength="4" value="${ses.minutes}" autocomplete="off" aria-describedby="pf-min-err"><span>min</span></div>
+      <p class="hint">Timer zu spät gestoppt? Dann korrigier die Minuten. Daraus lernt NextUp deinen Schätzfaktor.</p>
+      <p class="err" id="pf-min-err" hidden></p></div></fieldset>`
+    : `<fieldset><legend>Wie lange hast du gerade daran gearbeitet? <span class="opt">· optional</span></legend><div class="group pad">
+      <div class="pills">${[15, 30, 45, 60, 90].map(m => `<button type="button" class="pill" data-pfm="${m}" aria-pressed="false">${m} min</button>`).join('')}</div>
+      <div class="inline"><label class="sr" for="pf-min">Minuten</label><input class="inp" id="pf-min" inputmode="numeric" maxlength="4" placeholder="Minuten" autocomplete="off"><span>min</span></div>
+      <p class="hint">Bisher gemessen: ${fmtH(logged / 60)}</p></div></fieldset>`;
+  openSheet(`<form class="form" id="pf" data-id="${t.id}" data-session="${ses ? esc(ses.at) : ''}" data-smin="${ses ? ses.minutes : 0}" novalidate>
+    <h2 class="pf-task">${esc(t.title)}</h2>
+    ${info ? `<p class="info${long ? ' warn' : ''}">${esc(info)}</p>` : ''}
+    <div class="group pad"><div class="pf-val"><output id="pf-out">${t.progress} %</output><span id="pf-rest"></span></div>
+      ${withSteps ? '<p class="hint">Der Fortschritt kommt aus deinen Schritten.</p>'
+        : `<input type="range" id="pf-range" min="0" max="100" step="5" value="${t.progress}" aria-label="Fortschritt in Prozent">
+         <div class="pills"><button type="button" class="pill" data-pf="+10">+10 %</button><button type="button" class="pill" data-pf="+25">+25 %</button><button type="button" class="pill" data-pf="100">Fertig</button></div>`}</div>
+    ${withSteps ? `<div class="fsec"><h3 class="grp-h">Schritte</h3><div class="group"><ul class="steps">${t.steps.map(st => `<li><label class="step"><input type="checkbox" class="chk" data-pstep="${st.id}"${st.done ? ' checked' : ''}><span>${esc(st.t)}</span></label></li>`).join('')}</ul></div></div>` : ''}
+    ${timeFs}
+    <div class="proj" id="pf-proj" hidden></div>
+  </form>`, () => updateProgressUI(), { title: 'Fortschritt', cancel: 'Abbrechen', submit: ['pf', 'Sichern'] });
+}
+function progressState() {
+  const form = $('#pf'); if (!form) return null;
+  const t = S.tasks.get(form.dataset.id); if (!t) return null;
+  let p, steps = null;
+  if (t.steps.length) {
+    steps = t.steps.map(st => {
+      const cb = form.querySelector(`[data-pstep="${st.id}"]`), done = cb ? cb.checked : st.done;
+      return { ...st, done, doneAt: done ? (st.done ? st.doneAt : iso()) : null };
+    });
+    p = stepPct(steps);
+  } else p = +$('#pf-range').value;
+  const sesAt = form.dataset.session || null, sesMin = +form.dataset.smin || 0;
+  const rawMin = $('#pf-min').value.trim();
+  const minsOk = !sesAt || /^\d{1,4}$/.test(rawMin);
+  const mins = Math.max(0, Math.min(1440, parseInt(rawMin, 10) || 0));
+  const total = sumLog(t) - (sesAt ? sesMin : 0) + mins;
+  // Faktor so, als wäre die korrigierte Zeit schon gespeichert, damit ein vergessener Timer ihn nicht verzerrt.
+  const all = [...S.tasks.values()].map(x => x.id === t.id && sesAt ? { ...x, timeLog: x.timeLog.map(e => e.at === sesAt ? { ...e, minutes: mins, progressAfter: p } : e) } : x);
+  const fi = learnFactor(all, S.settings), F = S.settings.factorOn && fi.ready ? fi.Fa : 1;
+  const f = factorFor(t, { F }), eff = t.estimateMin * f;
+  let proj = null;
+  if (total > 0 && p > 0 && p < 100) {
+    const x = Math.max(5, Math.round(total / (p / 100) / 5) * 5);
+    if (Math.abs(x - eff) / eff > 0.3) proj = x;
+  }
+  return { t, p, steps, mins, minsOk, sesAt, total, proj, f, eff };
+}
+function updateProgressUI() {
+  const st = progressState(); if (!st) return;
+  $('#pf-out').textContent = st.p + ' %';
+  const adopt = $('#pf-adopt');
+  const est = st.proj && adopt && adopt.checked ? st.proj : st.eff;
+  $('#pf-rest').textContent = st.p >= 100 ? 'fertig' : 'noch ~' + fmtH(est / 60 * (1 - st.p / 100));
+  const box = $('#pf-proj');
+  if (st.proj) {
+    const was = adopt ? adopt.checked : false;
+    box.innerHTML = `<p>Du bist nach ${fmtH(st.total / 60)} bei ${st.p} %. Hochgerechnet brauchst du <b>~${fmtH(st.proj / 60)}</b> statt ${st.f !== 1 ? `~${fmtH(st.eff / 60)} (deine ${fmtH(st.t.estimateMin / 60)} mit Faktor)` : fmtH(st.t.estimateMin / 60)}.</p>
+      <label class="check" for="pf-adopt"><input type="checkbox" id="pf-adopt"${was ? ' checked' : ''}> Schätzung auf ${fmtH(st.proj / 60)} anpassen</label>`;
+    box.hidden = false;
+  } else { box.hidden = true; box.innerHTML = ''; }
+}
+function saveProgress() {
+  const st = progressState(); if (!st) return;
+  setInvalid('pf-min', st.minsOk ? '' : 'Trag die Minuten ein, die du wirklich gearbeitet hast. 0, wenn gar nicht.');
+  if (!st.minsOk) { $('#pf-min').focus(); return; }
+  const adopt = $('#pf-adopt');
+  const prev = clone(st.t), t = clone(st.t);
+  const ses = st.sesAt ? t.timeLog.find(e => e.at === st.sesAt) : null;
+  if (ses) { ses.minutes = st.mins; ses.progressAfter = st.p; }
+  else if (st.mins > 0 || st.p !== t.progress) t.timeLog = t.timeLog.concat({ at: iso(), minutes: st.mins, from: t.progress, progressAfter: st.p }).slice(-200);
+  setProgress(t, st.p);
+  if (st.steps) t.steps = st.steps;
+  if (st.proj && adopt && adopt.checked) { t.estimateMin = st.proj; t.estimateGuessed = false; t.estimateMeasured = true; }
+  let next = null;
+  if (st.p >= 100) { t.completedAt = iso(); t.snoozedUntil = null; t.timerStart = null; t.timerFrom = null; next = spawnNext(t); }
+  // Beim Timer-Stopp sind die Minuten schon eingetragen: dann zählt der Stand vor dem Timer als „vorher“.
+  const before = st.sesAt ? { ...prev, timeLog: prev.timeLog.filter(e => e.at !== st.sesAt) } : prev;
+  const goalMsg = st.p < 100 ? goalReachedText(before, t) : null;
+  closeSheet();
+  upsert(t);
+  toast(st.p >= 100 ? doneText(t, next) : goalMsg || 'Fortschritt gespeichert', undoDone(prev, next));
+}
+
+/* ---------- Detailansicht ---------- */
+const stepsListHTML = t => t.steps.map(st => `<li><label class="step"><input type="checkbox" class="chk" data-step="${st.id}" data-id="${t.id}"${st.done ? ' checked' : ''}><span>${esc(st.t)}</span></label>
+  <button type="button" class="step-x" data-action="step-del" data-id="${t.id}" data-step-id="${st.id}" aria-label="Schritt „${esc(st.t)}“ löschen">${IC.x}</button></li>`).join('');
+const progBlockHTML = (t, R) => `<div class="bar" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${t.progress}"><i style="width:${t.progress}%"></i></div>
+  <div class="prog-l"><span>${t.progress} % erledigt</span><span>noch ~${fmtH(R)}</span></div>`;
+function refreshDetail(id) {
+  const t = S.tasks.get(id), box = $('#d-steps'), d = sheetBody.querySelector('.detail');
+  if (!t || !box || !d || d.dataset.id !== id) return;
+  box.innerHTML = stepsListHTML(t);
+  $('#d-prog').innerHTML = progBlockHTML(t, Math.max(0, t.estimateMin / 60 * (1 - t.progress / 100)) * factorFor(t, ctx())) + goalHTML(goalState(t, Date.now()));
+  $('#d-steps-hint').hidden = !t.steps.length;
+}
+function repeatBlockHTML(t, c, m) {
+  const r = t.repeat; if (!r) return '';
+  const dl = deadlineMs(t);
+  let h = `<section class="fsec" aria-labelledby="d-rep-h"><h3 class="grp-h" id="d-rep-h">Wiederholung</h3><div class="group pad">
+    <p class="rep-p">${esc(dl !== Infinity ? repeatSentence(r, dl) : repeatShort(r))}</p>`;
+  if (dl !== Infinity) {
+    const nx = nextDue(r, dl, c.now, c.now);
+    if (nx) h += `<p class="hint">Erledigst oder überspringst du sie jetzt, ist die nächste ${esc(fmtWhen(nx, c.now))} fällig.</p>`;
+  }
+  const hist = seriesHistory(t);
+  if (hist.length) {
+    const last = hist.slice(0, 3), avg = Math.max(5, Math.round(last.reduce((a, x) => a + x, 0) / last.length / 5) * 5), eff = t.estimateMin * m.f;
+    h += `<p class="hint">Bisher gebraucht: ${hist.slice(0, 5).map(x => fmtH(x / 60)).join(' · ')}</p>`;
+    if (hist.length >= 2 && Math.abs(avg - eff) / eff > 0.1)
+      h += `<div><button type="button" class="btn btn-sm btn-tint" data-action="adopt-hist" data-id="${t.id}" data-min="${avg}">Schätzung auf ${fmtH(avg / 60)} setzen</button></div>
+        <p class="hint">Das ist der Schnitt der letzten ${last.length} Male. Mit einer gemessenen Schätzung rechnet NextUp ohne Schätzfaktor.</p>`;
+  }
+  return h + '</div></section>';
+}
+const actCell = (action, id, icon, label, sub) => `<button type="button" class="cell act" data-action="${action}" data-id="${id}"><span class="cell-i">${icon}</span><span class="cell-l">${label}${sub ? `<span class="cell-sub">${sub}</span>` : ''}</span></button>`;
+function openDetail(id) {
+  const t = S.tasks.get(id); if (!t) return;
+  const c = ctx();
+  const logged = sumLog(t);
+  const logHTML = t.timeLog.length ? `<section class="fsec"><h3 class="grp-h">Verlauf</h3><div class="group"><ul class="log">${t.timeLog.slice(-6).reverse().map(e => `<li><span>${esc(fmtWhen(Date.parse(e.at), c.now))}</span>
+    <span class="log-v">${e.minutes ? fmtH(e.minutes / 60) + ' · ' : ''}${e.from != null && e.from !== e.progressAfter ? e.from + ' → ' : ''}${e.progressAfter} %${e.minutes
+      ? `<button type="button" class="log-x" data-action="log-del" data-id="${t.id}" data-at="${esc(e.at)}" aria-label="${esc(fmtH(e.minutes / 60))} Zeit entfernen">${IC.x}</button>` : ''}</span></li>`).join('')}</ul></div>
+    ${t.timeLog.some(e => e.minutes) ? '<p class="grp-f">Falsche Zeit, zum Beispiel ein vergessener Timer? Entfern sie mit dem ✕, dann zählt sie nicht für deinen Schätzfaktor.</p>' : ''}</section>` : '';
+  const notes = t.notes ? `<p class="notes">${esc(t.notes)}</p>` : '';
+  const delCell = `<div class="group"><button type="button" class="cell danger" data-action="delete" data-id="${t.id}">Aufgabe löschen</button></div>`;
+  if (t.completedAt) {
+    const smp = taskSample(t, c.s.factorSince ? Date.parse(c.s.factorSince) : 0), ratio = smp && smp.ok;
+    openSheet(`<div class="detail" data-id="${t.id}">
+      <div class="d-head"><h2 class="d-title">${esc(t.title)}</h2>${pbHTML(t.priority)}</div>
+      <div class="chips">${t.skipped ? `<span class="chip none">übersprungen ${esc(fmtWhen(Date.parse(t.completedAt), c.now))}</span>` : `<span class="chip ok">erledigt ${esc(fmtWhen(Date.parse(t.completedAt), c.now))}</span>`}${repChipHTML(t)}</div>
+      <dl class="facts${ratio ? ' facts-3' : ''}"><div><dt>Geschätzt</dt><dd>${fmtH(t.estimateOrigMin / 60)}</dd></div><div><dt>Gebraucht</dt><dd>${logged ? fmtH(logged / 60) : 'nicht gemessen'}</dd></div>
+        ${ratio ? `<div><dt>Verhältnis</dt><dd>${fmtF(smp.r)}${smp.D < 100 ? ` <span class="muted dd-sub">aus ${smp.D} % gemessener Arbeit</span>` : ''}</dd></div>` : ''}</dl>
+      <button type="button" class="btn btn-tint btn-block" data-action="reopen" data-id="${t.id}">Wieder öffnen</button>
+      ${notes}${logHTML}${delCell}</div>`, null, { done: true });
+    return;
+  }
+  const r = rank(c.all, c, S.topId), m = r.ms.get(t.id);
+  const pa = plannedAt(t, c.now);
+  const snoozed = !pa && t.snoozedUntil && Date.parse(t.snoozedUntil) > c.now;
+  const resting = r.resting.some(x => x.id === t.id);
+  const run = runningSince(t);
+  const canTop = r.order.length > 1 && r.order.some(x => x.id === t.id) && r.order[0].id !== t.id;
+  const more = [
+    resting ? actCell('goal-over', t.id, IC.show, 'Heute trotzdem weitermachen', 'Tagesziel geschafft, die Aufgabe pausiert bis morgen') : '',
+    canTop ? actCell('make-top', t.id, IC.top, 'Als Nächstes machen', 'Für heute an die erste Stelle') : '',
+    pa ? actCell('unplan', t.id, IC.show, 'Jetzt schon anzeigen', `Taucht sonst ${esc(fmtWhen(pa, c.now))} auf`)
+      : snoozed ? actCell('unsnooze', t.id, IC.show, 'Wieder einblenden', `Ausgeblendet bis ${fmtClock(Date.parse(t.snoozedUntil))}`)
+      : resting ? '' : actCell('snooze', t.id, IC.later, 'Nicht jetzt', 'Für 2 Stunden ausblenden'),
+    t.repeat ? actCell('skip', t.id, IC.skip, 'Überspringen', 'Dieses Mal auslassen, die Wiederholung bleibt') : '',
+  ].join('');
+  openSheet(`<div class="detail" data-id="${t.id}">
+    <div class="d-head"><h2 class="d-title">${esc(t.title)}</h2>${pbHTML(t.priority)}</div>
+    <div class="chips">${repChipHTML(t)}${m.jon ? '<span class="chip warn">Jetzt oder nie</span>' : ''}${m.status === 'overdue' ? '<span class="chip over">überfällig</span>' : ''}${resting ? '<span class="chip ok">Für heute geschafft</span>' : ''}</div>
+    <p class="why">${reasons(t, m, c.now, c.s).map(esc).join(' · ')}</p>
+    ${run ? `<div class="tmr-row"><span class="pulse" aria-hidden="true"></span><span class="tmr" data-timer="${run}">${fmtElapsed(c.now - run)}</span><span class="tmr-l">Timer läuft</span></div>` : ''}
+    <div class="group pad prog" id="d-prog">${progBlockHTML(t, m.R)}${goalHTML(m.goal)}</div>
+    <dl class="facts">
+      <div><dt>Deadline</dt><dd>${esc(t.deadline ? fmtDeadline(deadlineMs(t), c.now) : 'keine')}</dd></div>
+      <div>${pufferDT(t)}<dd>${slackHTML(m, c.s)}</dd></div>
+      <div><dt>Geschätzt</dt><dd>${estFactHTML(t, m)}</dd></div>
+      <div><dt>Gemessen</dt><dd>${logged ? fmtH(logged / 60) : '–'}</dd></div>
+    </dl>
+    <div class="d-actions">
+      ${run ? `<button type="button" class="btn btn-primary" data-action="timer-stop" data-id="${t.id}">${ICON_STOP}Stopp und eintragen</button>`
+        : `<button type="button" class="btn btn-primary" data-action="timer-start" data-id="${t.id}">${ICON_PLAY}Jetzt anfangen</button>`}
+      <div class="tiles">
+        <button type="button" class="tile" data-action="progress" data-id="${t.id}">${IC.prog}<span>Fortschritt</span></button>
+        <button type="button" class="tile" data-action="done" data-id="${t.id}">${IC.check}<span>Erledigt</span></button>
+        <button type="button" class="tile" data-action="edit" data-id="${t.id}">${IC.edit}<span>Bearbeiten</span></button>
+      </div>
+    </div>
+    ${more ? `<div class="group">${more}</div>` : ''}
+    ${repeatBlockHTML(t, c, m)}
+    <section class="fsec" aria-labelledby="d-steps-h"><h3 class="grp-h" id="d-steps-h">Schritte</h3>
+      <div class="group"><ul class="steps" id="d-steps">${stepsListHTML(t)}</ul><form class="step-add" id="step-add" data-id="${t.id}"><label class="sr" for="step-new">Schritt hinzufügen</label>
+        <input class="inp-cell" id="step-new" maxlength="140" placeholder="Schritt hinzufügen" autocomplete="off" enterkeyhint="done"><button type="submit" class="step-plus" aria-label="Schritt hinzufügen">${IC.plus}</button></form></div>
+      <p class="grp-f" id="d-steps-hint"${t.steps.length ? '' : ' hidden'}>Der Fortschritt kommt aus deinen Schritten.</p>
+    </section>
+    <details class="why-d"><summary>Warum dieser Platz?</summary>${breakdownHTML(t, m, c)}</details>
+    ${notes}${logHTML}${delCell}
+  </div>`, null, { done: true });
+}
+
+/* ---------- Export / Import ---------- */
+let pendingImport = null;
+async function doExport() {
+  const json = JSON.stringify({ app: 'NextUp', version: 2, exportedAt: iso(), settings: S.settings, tasks: [...S.tasks.values()] }, null, 2);
+  const fname = 'nextup-backup-' + ymd(new Date()) + '.json';
+  const coarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
+  let file = null;
+  try { file = new File([json], fname, { type: 'application/json' }); } catch (e) { file = null; }
+  // Handy: über „Teilen“ z. B. in „Dateien sichern“. Computer: als Datei herunterladen.
+  if (file && coarse && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: fname }); toast('Backup exportiert'); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  if (!coarse) {
+    try {
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' })), a = document.createElement('a');
+      a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast('Backup heruntergeladen'); return;
+    } catch (e) { /* weiter mit Kopieren */ }
+  }
+  openSheet(`<div class="form"><p class="grp-f">Kopier den Text und speicher ihn als Datei mit der Endung .json.</p>
+    <div class="group"><label class="sr" for="ex-text">Backup-Inhalt</label><textarea class="inp-cell mono" id="ex-text" rows="10" readonly>${esc(json)}</textarea></div>
+    <button type="button" class="btn btn-primary btn-block" data-action="copy-export">Kopieren</button></div>`, null, { title: 'Backup', done: true });
+}
+function copyExport() {
+  const ta = $('#ex-text'); if (!ta) return;
+  const fallback = () => { ta.focus(); ta.select(); toast('Text markiert. Jetzt kopieren.'); };
+  try { navigator.clipboard.writeText(ta.value).then(() => toast('Kopiert'), fallback); } catch (e) { fallback(); }
+}
+async function readImport(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast('Die Datei ist kein gültiges NextUp-Backup.'); return; }
+  const arr = Array.isArray(data) ? data : data && Array.isArray(data.tasks) ? data.tasks : null;
+  if (!arr) { toast('In der Datei stehen keine Aufgaben.'); return; }
+  const tasks = arr.slice(0, 2000).filter(isRealTask).map(r => normTask(r, r && r.id));
+  pendingImport = { tasks, settings: data && data.settings ? normSettings(data.settings, data.version === 2) : null };
+  openSheet(`<div class="form"><div class="group pad"><p style="margin:0">Die Datei enthält ${tasks.length} ${tasks.length === 1 ? 'Aufgabe' : 'Aufgaben'}. Der Import ersetzt deine aktuellen ${S.tasks.size} Aufgaben${pendingImport.settings ? ' und Einstellungen' : ''}.</p></div>
+    <button type="button" class="btn btn-primary btn-block" data-action="import-confirm" data-autofocus>Ersetzen</button></div>`, null, { title: 'Backup importieren', cancel: 'Abbrechen' });
+}
+function confirmImport() {
+  if (!pendingImport) return;
+  const { tasks, settings } = pendingImport; pendingImport = null;
+  const keep = new Set(tasks.map(t => t.id));
+  for (const id of [...S.tasks.keys()]) if (!keep.has(id)) { S.tasks.delete(id); persistDelete(id); }
+  for (const t of tasks) { S.tasks.set(t.id, t); persistTask(t); }
+  if (settings) { S.settings = settings; persistSettings(); }
+  closeSheet();
+  toast('Backup importiert');
+}
+
+/* ---------- Einstellungen: Eingaben ---------- */
+let settingsTimer = null;
+function commitSettings() { clearTimeout(settingsTimer); settingsTimer = setTimeout(persistSettings, 300); }
+function settingsInput(el, commit) {
+  const s = S.settings;
+  const out = (id, txt) => { const o = $('#' + id); if (o) o.textContent = txt; };
+  if (/^s-w[puq]$/.test(el.id)) {
+    s.weights[el.id.slice(3)] = +el.value; out(el.id + '-o', pct(+el.value));
+    out('s-wdesc', weightsText(s.weights));
+  } else if (el.id === 's-mom') {
+    if (!commit) return; s.momentum = el.checked;
+  } else if (el.id === 's-fac') {
+    if (!commit) return; s.factorOn = el.checked;
+  } else if (el.id === 's-ws' || el.id === 's-we') {
+    if (!commit) return;
+    const a = parseHM($('#s-ws').value), b = parseHM($('#s-we').value);
+    if (a == null || b == null || b <= a) { toast('Die Wachzeit muss enden, nachdem sie beginnt.'); $('#s-ws').value = s.windowStart; $('#s-we').value = s.windowEnd; return; }
+    s.windowStart = $('#s-ws').value; s.windowEnd = $('#s-we').value;
+  } else if (el.id === 's-import') {
+    if (commit && el.files && el.files[0]) readImport(el.files[0]);
+    el.value = '';
+    return;
+  } else return;
+  if (commit) commitSettings();
+}
+
+/* ---------- Wischgesten auf Aufgaben ---------- */
+let suppressClick = false;
+main.addEventListener('pointerdown', e => {
+  const row = e.target.closest('.swipe > .row');
+  if (!row || e.button > 0) return;
+  swipe = { row, wrap: row.parentElement, id: row.dataset.id, x0: e.clientX, y0: e.clientY, dx: 0, mode: null, pid: e.pointerId };
+});
+main.addEventListener('pointermove', e => {
+  if (!swipe || e.pointerId !== swipe.pid) return;
+  const dx = e.clientX - swipe.x0, dy = e.clientY - swipe.y0;
+  if (!swipe.mode) {
+    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      swipe.mode = 'h';
+      try { swipe.row.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+      swipe.wrap.classList.add('dragging');
+    } else if (Math.abs(dy) > 10) { swipe = null; return; }
+    else return;
+  }
+  swipe.dx = dx;
+  swipe.row.style.transform = `translateX(${dx}px)`;
+  swipe.wrap.dataset.dir = dx > 0 ? 'r' : 'l';
+  swipe.wrap.classList.toggle('armed', Math.abs(dx) > 90);
+});
+function endSwipe(e) {
+  if (!swipe || e.pointerId !== swipe.pid) return;
+  const s = swipe; swipe = null;
+  if (s.mode !== 'h') return;
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 400);
+  if (Math.abs(s.dx) > 90 && e.type === 'pointerup') {
+    lsSet('nextup:swiped', '1');
+    s.row.style.transition = 'transform .18s ease-out';
+    s.row.style.transform = `translateX(${s.dx > 0 ? '110%' : '-110%'})`;
+    setTimeout(() => { if (s.dx > 0) markDone(s.id); else snooze(s.id); }, 170);
+  } else {
+    s.wrap.classList.remove('armed');
+    s.row.style.transition = 'transform .2s ease';
+    s.row.style.transform = '';
+    setTimeout(() => { s.wrap.classList.remove('dragging'); s.row.style.transition = ''; if (S.dirty) renderAll(false); }, 220);
+  }
+}
+main.addEventListener('pointerup', endSwipe);
+main.addEventListener('pointercancel', endSwipe);
+document.addEventListener('click', e => { if (suppressClick && main.contains(e.target)) { e.preventDefault(); e.stopPropagation(); suppressClick = false; } }, true);
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { setView(tab.dataset.tab); return; }
+  if (e.target.closest('#tf') && formClick(e.target.closest('[data-prio],[data-dl],[data-est],[data-rep],[data-wd],[data-est-unit],[data-goal],[data-goal-unit],[data-goal-apply],[data-srow-add],[data-srow-del]') || e.target)) return;
+  const pfBtn = e.target.closest('[data-pf],[data-pfm]');
+  if (pfBtn && $('#pf')) {
+    if (pfBtn.dataset.pf) { const r = $('#pf-range'), v = pfBtn.dataset.pf; if (r) r.value = v.startsWith('+') ? Math.min(100, +r.value + +v.slice(1)) : +v; }
+    else { $('#pf-min').value = pfBtn.dataset.pfm; document.querySelectorAll('[data-pfm]').forEach(b => b.setAttribute('aria-pressed', String(b === pfBtn))); }
+    updateProgressUI();
+    return;
+  }
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const id = el.dataset.id, a = el.dataset.action;
+  const inSheet = panel.contains(el);
+  switch (a) {
+    case 'open': openDetail(id); break;
+    case 'progress': openProgress(id); break;
+    case 'edit': openForm(id); break;
+    case 'done': {
+      if (inSheet) closeSheet();
+      // Tipp auf den Ring: kurz abgehakt zeigen, dann erledigen.
+      const row = el.classList.contains('ring') ? el.closest('.row') : null;
+      if (row && row.classList.contains('checking')) break;
+      if (row && !reduceMotion()) { row.classList.add('checking'); setTimeout(() => markDone(id), 280); }
+      else markDone(id);
+      break;
+    }
+    case 'snooze': if (inSheet) closeSheet(); snooze(id); break;
+    case 'unsnooze': if (inSheet) closeSheet(); unsnooze([id]); break;
+    case 'unsnooze-all': unsnooze([...S.tasks.values()].filter(t => t.snoozedUntil && Date.parse(t.snoozedUntil) > Date.now()).map(t => t.id)); break;
+    case 'delete': if (inSheet) closeSheet(); del(id); break;
+    case 'reopen': closeSheet(); reopen(id); break;
+    case 'close': closeSheet(); break;
+    case 'new': openForm(null); break;
+    case 'timer-start': if (inSheet) closeSheet(); timerStart(id); break;
+    case 'timer-stop': timerStop(id); break;
+    case 'step-del': delStep(id, el.dataset.stepId); break;
+    case 'log-del': logDel(id, el.dataset.at); break;
+    case 'skip': if (inSheet) closeSheet(); skip(id); break;
+    case 'unplan': if (inSheet) closeSheet(); unplan(id); break;
+    case 'adopt-hist': adoptHistory(id, +el.dataset.min); break;
+    case 'why': S.showWhy = !S.showWhy; renderAll(true); break;
+    case 'tw': { const v = +el.dataset.min; S.windowMin = S.windowMin === v ? null : v; S.topId = null; renderAll(true); break; }
+    case 'tw-clear': S.windowMin = null; S.topId = null; renderAll(true); break;
+    case 'filter': S.filter = el.dataset.f; renderAll(true); break;
+    case 'goto': setView(el.dataset.view); break;
+    case 'help': openHelp(); break;
+    case 'install': openInstall(); break;
+    case 'puffer': openPuffer(id, inSheet); break;
+    case 'goal-over': if (inSheet) closeSheet(); goalOver(id); break;
+    case 'make-top': if (inSheet) closeSheet(); makeTop(id); break;
+    case 'reorder': if (inSheet) closeSheet(); startReorder(); break;
+    case 'reorder-done': finishReorder(); break;
+    case 'reorder-cancel': S.reorder = false; renderAll(true); break;
+    case 'reorder-reset': S.reorder = false; setManual(null, 'NextUp sortiert wieder selbst'); break;
+    case 'preset': {
+      const k = el.dataset.preset;
+      S.settings.preset = k;
+      if (k !== 'eigene') { const p = PRESETS[k]; S.settings.weights = { p: p.p, u: p.u, q: p.q }; }
+      persistSettings(); renderAll(true); break;
+    }
+    case 'fac-seen': { const fi = ctx().fi; if (fi.ready) markFactorSeen(fi.F); renderAll(true); break; }
+    case 'fac-reset': {
+      const before = S.settings.factorSince, seen = S.facSeen;
+      S.settings.factorSince = iso(); clearFactorSeen(); persistSettings(); renderAll(true);
+      toast('Alte Messungen zählen nicht mehr. NextUp lernt ab jetzt neu.', () => {
+        S.settings.factorSince = before; if (Number.isFinite(seen)) markFactorSeen(seen); persistSettings(); renderAll(true);
+      });
+      break;
+    }
+    case 'export': doExport(); break;
+    case 'copy-export': copyExport(); break;
+    case 'import': $('#s-import').click(); break;
+    case 'import-confirm': confirmImport(); break;
+  }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'tf') saveForm(f);
+  else if (f.id === 'pf') saveProgress();
+  else if (f.id === 'step-add') { const inp = $('#step-new'), v = inp.value.trim(); if (v) { addStep(f.dataset.id, v); inp.value = ''; inp.focus(); } }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (panel.contains(el)) {
+    if (el.id === 'pf-range' || el.id === 'pf-min') {
+      if (el.id === 'pf-min') { document.querySelectorAll('[data-pfm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pfm === el.value))); setInvalid('pf-min', ''); }
+      updateProgressUI();
+    }
+    if (el.id === 'tf-est') { setInvalid('tf-est', ''); updateEstUI(); updateGoalUI(); }
+    if (el.id === 'tf-title') setInvalid('tf-title', '');
+    if (el.id === 'tf-goal-n') { setInvalid('tf-goal', ''); el.removeAttribute('aria-invalid'); }
+    if (el.closest('#tf-steps')) { setInvalid('tf-goal', ''); updateGoalUI(); }
+    if (el.id === 'tf-date' || el.id === 'tf-time' || el.id === 'tf-rep-n') { setInvalid('tf-rep', ''); $('#tf-rep-n').removeAttribute('aria-invalid'); updateRepUI(); updateGoalUI(); }
+    return;
+  }
+  if (S.view === 'einstellungen' && main.contains(el)) settingsInput(el, false);
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (panel.contains(el)) {
+    if (el.id === 'pf-adopt' || el.dataset.pstep) updateProgressUI();
+    if (el.id === 'tf-rep-unit' || el.id === 'tf-rep-after' || el.id === 'tf-date' || el.id === 'tf-time') { updateRepUI(); updateGoalUI(); }
+    if (el.dataset.step) toggleStep(el.dataset.id, el.dataset.step, el.checked);
+    return;
+  }
+  if (el.id === 'a-sort') { S.sort = el.value; el.blur(); renderAll(true); return; }
+  if (el.id === 'tw-min') {
+    const v = parseInt(el.value, 10);
+    S.windowMin = v > 0 ? Math.min(v, 1440) : null; S.topId = null;
+    el.blur(); renderAll(true); return;
+  }
+  if (S.view === 'einstellungen' && main.contains(el)) settingsInput(el, true);
+});
+
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  // Enter in einem Schritt: zum nächsten Feld, am Ende ein neues anlegen.
+  if (e.key === 'Enter' && t.closest && t.closest('#tf-steps .srow')) {
+    e.preventDefault();
+    const next = t.closest('.srow').nextElementSibling;
+    if (next && next.classList.contains('srow')) next.querySelector('input').focus();
+    else if (t.value.trim()) addStepRow(true);
+    return;
+  }
+  // Reihenfolge mit der Tastatur: Pfeil hoch und runter am Griff.
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && t.classList && t.classList.contains('ro-h')) {
+    e.preventDefault();
+    const item = t.closest('.ro'), sib = e.key === 'ArrowUp' ? item.previousElementSibling : item.nextElementSibling;
+    if (!sib) return;
+    item.parentElement.insertBefore(e.key === 'ArrowUp' ? item : sib, e.key === 'ArrowUp' ? sib : item);
+    roSync(item.parentElement); t.focus();
+  }
+});
+
+/* ---------- Reihenfolge ändern: am Griff ziehen ---------- */
+let drag = null;
+function roSync(list) {
+  S.roIds = [...list.children].map(x => x.dataset.id);
+  [...list.children].forEach((x, i) => { x.querySelector('.ro-n').textContent = String(i + 1); });
+}
+main.addEventListener('pointerdown', e => {
+  const h = e.target.closest('.ro-h'); if (!h || e.button > 0) return;
+  e.preventDefault();
+  const item = h.closest('.ro');
+  try { h.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+  drag = { item, list: item.parentElement, pid: e.pointerId, y0: e.clientY, sy: scrollY };
+  item.classList.add('lift'); drag.list.classList.add('sorting');
+});
+main.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  e.preventDefault();
+  // Am Bildschirmrand mitscrollen.
+  if (e.clientY < 110) scrollBy(0, -12); else if (e.clientY > innerHeight - 150) scrollBy(0, 12);
+  const off = () => e.clientY - drag.y0 + (scrollY - drag.sy);
+  const prev = drag.item.previousElementSibling, next = drag.item.nextElementSibling, dy = off();
+  if (next && dy > next.offsetHeight / 2) { drag.list.insertBefore(next, drag.item); drag.y0 += next.offsetHeight; }
+  else if (prev && dy < -prev.offsetHeight / 2) { drag.list.insertBefore(drag.item, prev); drag.y0 -= prev.offsetHeight; }
+  drag.item.style.transform = `translateY(${off()}px)`;
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  d.item.style.transform = ''; d.item.classList.remove('lift'); d.list.classList.remove('sorting');
+  roSync(d.list);
+}
+main.addEventListener('pointerup', endDrag);
+main.addEventListener('pointercancel', endDrag);
+
+/* ---------- Web-App: installierbar und offline nutzbar ---------- */
+function isStandalone() { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+let installPrompt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+addEventListener('appinstalled', () => { installPrompt = null; toast('NextUp ist jetzt bei deinen Apps'); renderAll(false); });
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* ohne Offline-Modus */ });
+// Bittet den Browser, die Aufgaben nicht von selbst zu löschen, wenn der Speicher knapp wird.
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* egal */ }
+function openInstall() {
+  if (installPrompt) {
+    const p = installPrompt; installPrompt = null;
+    try { p.prompt(); p.userChoice.then(() => renderAll(false), () => {}); return; } catch (e) { /* dann die Anleitung */ }
+  }
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const steps = ios
+    ? [['Tipp auf „Teilen“', 'Das Quadrat mit dem Pfeil nach oben. Siehst du es nicht, tipp zuerst auf ••• unten in der Leiste.'],
+       ['Wähl „Zum Home-Bildschirm“', 'Eventuell musst du in der Liste etwas nach unten scrollen.'],
+       ['Tipp auf „Hinzufügen“', 'NextUp liegt jetzt mit eigenem Symbol auf deinem Home-Bildschirm.']]
+    : [['Öffne das Browser-Menü', 'In Chrome die drei Punkte ⋮ oben rechts.'],
+       ['Wähl „App installieren“', 'Manchmal heißt es „Zum Startbildschirm hinzufügen“.'],
+       ['Bestätigen', 'NextUp liegt dann bei deinen Apps.']];
+  openSheet(`<div class="detail explain"><h2 class="d-title">NextUp auf den Home-Bildschirm</h2>
+    <p class="why">Dann öffnet sich NextUp wie eine App, ohne Adressleiste, und funktioniert auch offline.</p>
+    <dl class="group">${steps.map(([t, d], i) => `<div class="cell"><dt>${i + 1}. ${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
+    <p class="grp-f">Deine Aufgaben bleiben auf deinem Gerät. Niemand sonst sieht sie, auch nicht, wer dir den Link geschickt hat.</p></div>`, null, { done: true });
+}
+
+/* ---------- Start ---------- */
+renderAll(true);
+setInterval(() => { if (S.view !== 'einstellungen') renderAll(false); }, 30000);
+setInterval(() => { const n = Date.now(); document.querySelectorAll('[data-timer]').forEach(el => { el.textContent = fmtElapsed(n - +el.dataset.timer); }); }, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.view !== 'einstellungen') renderAll(false); });
+initStorage();
+})();
+</script>
+
+</body></html>

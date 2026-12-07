@@ -1,0 +1,17 @@
+{
+  "name": "NextUp",
+  "short_name": "NextUp",
+  "description": "To-do-App, die dir sagt, was du als Nächstes tun solltest: nach Priorität, Deadline, Aufwand und deinem Tempo.",
+  "lang": "de",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F2F3F7",
+  "theme_color": "#F2F3F7",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
