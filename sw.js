@@ -1,7 +1,7 @@
-/* NextUp: Offline-Speicher für die App-Dateien.
+/* NextUp: Offline-Speicher für die App-Dateien und Benachrichtigungen.
    Die Seite selbst kommt zuerst aus dem Netz, damit Updates ankommen; offline aus dem Speicher.
    Bei einer neuen Version die Nummer unten erhöhen. Deine Aufgaben liegen nicht hier, sondern im Browser-Speicher. */
-const CACHE = 'nextup-v4';
+const CACHE = 'nextup-v5';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './archivo.woff2', './favicon.svg',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './nextup-icon-180.png'];
 
@@ -36,4 +36,24 @@ self.addEventListener('fetch', e => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
   })));
+});
+
+// Erinnerung von GitHub: immer eine Mitteilung zeigen.
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'NextUp', {
+    body: d.body || '', tag: d.tag || undefined, icon: 'icon-192.png', badge: 'icon-192.png', lang: 'de',
+    data: { url: d.url || self.registration.scope },
+  }));
+});
+
+// Tippen auf die Mitteilung öffnet NextUp (oder holt das offene Fenster nach vorn).
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const open = list.find(c => c.url.startsWith(self.registration.scope));
+    return open ? open.focus() : self.clients.openWindow(url);
+  }));
 });
