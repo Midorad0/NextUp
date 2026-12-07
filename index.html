@@ -539,8 +539,10 @@ textarea.inp-cell{height:auto;padding:14px 16px;resize:vertical;line-height:1.4}
 .cell .st{min-width:72px}
 
 /* Toast */
-.toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:var(--toast);color:var(--toast-ink);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);width:max-content;max-width:calc(100% - 32px);font-size:15px;animation:toast-in .22s ease-out}
-@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}}
+/* sitzt direkt über der Tab-Leiste, auf Höhe des Plus-Knopfs; ist der Plus-Knopf da, weicht die Meldung auf schmalen Bildschirmen nach links aus */
+.toast{--tl:max(16px,env(safe-area-inset-left,0px));--tr:max(16px,env(safe-area-inset-right,0px));position:fixed;left:var(--tl);right:var(--tr);margin-inline:auto;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--toast);color:var(--toast-ink);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);width:max-content;max-width:min(520px,calc(100% - var(--tl) - var(--tr)));font-size:15px;animation:toast-in .22s ease-out}
+@media (max-width:711px){.fab:not([hidden])~.toast{--tr:calc(max(16px,env(safe-area-inset-right,0px)) + 70px)}}
+@keyframes toast-in{from{opacity:0;transform:translateY(8px)}}
 .toast span{padding-block:8px}
 .toast button{background:transparent;border:0;color:var(--toast-act);font-weight:700;cursor:pointer;padding:10px;border-radius:8px;white-space:nowrap}
 
