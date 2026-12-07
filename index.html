@@ -317,6 +317,9 @@ details.why-d[open]{padding-bottom:16px}
 .feats li>span:last-child>span{display:block;font-size:15px;color:var(--ink-2);margin-top:1px}
 .welcome .btn{width:100%;max-width:440px}
 .wel-inst{font-size:15px;text-align:center;padding:6px 4px}
+.cell-sub.sync-err{color:var(--bad)}
+.sync-link{margin-top:10px;text-decoration:none}
+button.cell[disabled]{opacity:.5;cursor:default}
 .empty{background:var(--card);border-radius:var(--r-l);padding:30px 22px 26px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
 .empty-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink-2);margin-bottom:4px}
 .empty-ic svg{width:28px;height:28px}
@@ -866,6 +869,8 @@ function normTask(r, id) {
     // Fortschritt zu Beginn des Tages, für das Tagesziel in Prozent.
     day: r.day && typeof r.day === 'object' && Number.isFinite(+r.day.at) && +r.day.at > 0 ? { at: +r.day.at, p0: Math.round(clampNum(r.day.p0, 0, 100, 0)) } : null,
     goalOver: Number.isFinite(+r.goalOver) && +r.goalOver > 0 ? +r.goalOver : null,
+    // Zeitpunkt der letzten Änderung, für den Abgleich zwischen Geräten.
+    mt: Number.isFinite(+r.mt) && +r.mt > 0 ? +r.mt : 0,
   };
 }
 const safeId = v => String(v || '').replace(/[^A-Za-z0-9_\-~:@+]/g, '').slice(0, 64) || null;
@@ -909,6 +914,7 @@ function normSettings(r, keepWindow) {
 const S = {
   settings: normSettings(null), tasks: new Map(), mode: 'loading', ready: false, note: null,
   view: 'jetzt', windowMin: null, sort: 'score', filter: 'open', topId: null, lastTop: null, showWhy: false, dirty: false,
+  deleted: {}, settingsAt: 0, syncing: false,
 };
 { const v = lsGet('nextup:view'); if (['jetzt', 'alle', 'erledigt', 'einstellungen'].includes(v)) S.view = v; }
 S.facSeen = parseFloat(lsGet('nextup:factorSeen'));
@@ -964,23 +970,27 @@ function writeFailed(err) {
 let localTimer = null;
 function saveLocalNow() {
   clearTimeout(localTimer); localTimer = null;
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 2, settings: S.settings, tasks: [...S.tasks.values()] })); }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 2, settings: S.settings, settingsAt: S.settingsAt, deleted: S.deleted, tasks: [...S.tasks.values()] })); }
   catch (e) { toast('Speichern auf diesem Gerät nicht möglich. Exportier ein Backup in den Einstellungen.'); }
 }
 function saveLocalSoon() { clearTimeout(localTimer); localTimer = setTimeout(saveLocalNow, 150); }
 addEventListener('pagehide', () => { if (localTimer) saveLocalNow(); });
 
 function persistTask(t) {
+  t.mt = Date.now(); delete S.deleted[t.id];
   if (S.mode === 'db') queueWrite('task:' + t.id, DBX.col.doc(t.id), clone(t));
-  else if (S.mode === 'local') saveLocalSoon();
+  else if (S.mode === 'local') { saveLocalSoon(); scheduleSync(); }
 }
 function persistDelete(id) {
+  // Merken, dass die Aufgabe gelöscht ist, damit sie beim Abgleich nicht von einem anderen Gerät zurückkommt.
+  S.deleted[id] = Date.now();
   if (S.mode === 'db') queueWrite('task:' + id, DBX.col.doc(id), null);
-  else if (S.mode === 'local') saveLocalSoon();
+  else if (S.mode === 'local') { saveLocalSoon(); scheduleSync(); }
 }
 function persistSettings() {
+  S.settingsAt = Date.now();
   if (S.mode === 'db') queueWrite('settings', DBX.prof, { settings: clone(S.settings), v: 2 });
-  else if (S.mode === 'local') saveLocalSoon();
+  else if (S.mode === 'local') { saveLocalSoon(); scheduleSync(); }
 }
 
 async function initStorage() {
@@ -1005,12 +1015,15 @@ function startLocal() {
       const d = JSON.parse(raw), list = Array.isArray(d && d.tasks) ? d.tasks : [], real = list.filter(isRealTask);
       dropped = real.length !== list.length;
       S.settings = normSettings(d && d.settings, d && d.v === 2);
+      S.settingsAt = Number.isFinite(+(d && d.settingsAt)) ? +d.settingsAt : 0;
+      S.deleted = normDeleted(d && d.deleted);
       S.tasks = new Map(real.map(r => { const t = normTask(r, r && r.id); return [t.id, t]; }));
     }
   } catch (e) { /* leer starten */ }
   S.ready = true;
   if (dropped) saveLocalSoon();
   renderAll(true);
+  scheduleSync(300);
 }
 function startDb(db, uid) {
   S.mode = 'db';
@@ -1195,6 +1208,7 @@ const IC = {
   grip: svgI('<path d="M5 8h14M5 12h14M5 16h14"/>'),
   top: svgI('<path d="M12 19V7M6.5 12.5L12 7l5.5 5.5"/><path d="M5 4h14"/>'),
   phone: svgI('<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18.5h2"/>'),
+  sync: svgI('<path d="M4.5 11.5a7.5 7.5 0 0 1 13-4.6l2 2.1"/><path d="M19.5 4.5V9H15"/><path d="M19.5 12.5a7.5 7.5 0 0 1-13 4.6l-2-2.1"/><path d="M4.5 19.5V15H9"/>'),
   sort: svgI('<path d="M8 5v14M4.5 8.5L8 5l3.5 3.5"/><path d="M16 19V5M12.5 15.5L16 19l3.5-3.5"/>'),
 };
 let iconN = 0;
@@ -1422,7 +1436,7 @@ const emptyHTML = (ic, cls, title, text, btn) => `<section class="empty"><span c
 function renderJetzt(c) {
   if (!S.ready) return loadingHTML();
   const { order, ms, open, snoozed, planned, resting, manual, autoTop } = rank(c.all, c, S.topId);
-  let h = noteHTML();
+  let h = noteHTML() + syncNoteHTML();
   if (!c.all.length) { S.topId = null; return h + welcomeHTML(); }
   if (!open.length) { S.topId = null; return h + emptyHTML(IC.check, 'ok', 'Alles erledigt', 'Nichts mehr offen. Neue Aufgaben legst du mit dem Plus an.'); }
   const top = order[0] || null;
@@ -1586,12 +1600,13 @@ function renderSettings(c) {
       <p class="grp-f">Für den Puffer zählt nur die Zeit, in der du wach bist. Nachts arbeitet niemand.</p>
     </section>
     ${factorSetHTML(c)}
+    ${syncSectionHTML(c)}
     <section class="sec" aria-labelledby="set-d"><h2 class="grp-h" id="set-d">Daten</h2>
       <div class="group">
         <button type="button" class="cell ic" data-action="export"><span class="cell-ic">${IC.up}</span><span class="cell-l">Backup exportieren</span><span class="chev" aria-hidden="true"></span></button>
         <button type="button" class="cell ic" data-action="import"><span class="cell-ic">${IC.down}</span><span class="cell-l">Backup importieren</span><span class="chev" aria-hidden="true"></span></button>
       </div>
-      <p class="grp-f">${S.mode === 'db' ? 'Deine Aufgaben sind privat gespeichert. Nur du kannst sie sehen.' : 'Deine Aufgaben sind nur auf diesem Gerät gespeichert. Exportier ab und zu ein Backup.'}</p>
+      <p class="grp-f">${S.mode === 'db' ? 'Deine Aufgaben sind privat gespeichert. Nur du kannst sie sehen.' : SY ? 'Deine Aufgaben liegen auf diesem Gerät und in deinem privaten GitHub-Repository.' : 'Deine Aufgaben sind nur auf diesem Gerät gespeichert. Exportier ab und zu ein Backup.'}</p>
       <input type="file" id="s-import" accept=".json,application/json" hidden>
     </section>
     ${isStandalone() ? '' : `<section class="sec" aria-labelledby="set-app"><h2 class="grp-h" id="set-app">App</h2>
@@ -1600,7 +1615,7 @@ function renderSettings(c) {
     <section class="sec" aria-labelledby="set-h"><h2 class="grp-h" id="set-h">Hilfe</h2>
       <div class="group"><button type="button" class="cell ic" data-action="help"><span class="cell-ic">${IC.help}</span><span class="cell-l">So entscheidet NextUp</span><span class="chev" aria-hidden="true"></span></button></div>
     </section>
-    <div class="about">${appIconSVG(44)}<b>NextUp</b><span>Version 1.0</span></div>`;
+    <div class="about">${appIconSVG(44)}<b>NextUp</b><span>Version 1.1</span></div>`;
 }
 
 const weightsText = w => `Wichtigkeit ${pct(w.p)} · Dringlichkeit ${pct(w.u)} · Schnell erledigt ${pct(w.q)}`;
@@ -1616,6 +1631,7 @@ const HELP = [
   ['Eigene Reihenfolge', 'Unter „Reihenfolge ändern“ ziehst du Aufgaben an den Platz, an dem du sie willst. Das gilt für heute, morgen sortiert NextUp wieder selbst.'],
   ['Schätzfaktor', 'Wie viel länger oder kürzer du wirklich brauchst als geschätzt, gelernt aus deinen Timer-Zeiten. Damit rechnet NextUp Restzeit und Puffer realistischer.'],
   ['Wiederkehrend', 'Erledigst oder überspringst du eine wiederkehrende Aufgabe, legt NextUp die nächste an. Sie taucht erst kurz vorher auf: tägliche am Tag selbst, wöchentliche 3 Tage vorher, längere höchstens eine Woche vorher.'],
+  ['Geräte abgleichen', 'Unter Einstellungen kannst du NextUp mit einem privaten Repository in deinem GitHub-Konto verbinden. Dann hast du auf allen Geräten dieselbe Liste. Ändern zwei Geräte dieselbe Aufgabe, gilt die zuletzt gespeicherte Fassung. NextUp selbst hat keinen Server und sieht deine Daten nicht.'],
 ];
 function openHelp() {
   openSheet(`<div class="detail explain"><h2 class="d-title">So entscheidet NextUp</h2>
@@ -2663,6 +2679,11 @@ document.addEventListener('click', e => {
     case 'goto': setView(el.dataset.view); break;
     case 'help': openHelp(); break;
     case 'install': openInstall(); break;
+    case 'sync-setup': openSyncSetup(); break;
+    case 'sync-now': if (!syncBusy) runSync().then(err => toast(err ? syncMsg(err) : 'Abgeglichen')); break;
+    case 'sync-share': openSyncShare(); break;
+    case 'sync-copy': copyField('sy-code'); break;
+    case 'sync-off': syncOff(); break;
     case 'puffer': openPuffer(id, inSheet); break;
     case 'goal-over': if (inSheet) closeSheet(); goalOver(id); break;
     case 'make-top': if (inSheet) closeSheet(); makeTop(id); break;
@@ -2695,6 +2716,7 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target;
   if (f.id === 'tf') saveForm(f);
+  else if (f.id === 'syncf') submitSync(f);
   else if (f.id === 'pf') saveProgress();
   else if (f.id === 'step-add') { const inp = $('#step-new'), v = inp.value.trim(); if (v) { addStep(f.dataset.id, v); inp.value = ''; inp.focus(); } }
 });
@@ -2811,6 +2833,238 @@ function openInstall() {
     <p class="why">Dann öffnet sich NextUp wie eine App, ohne Adressleiste, und funktioniert auch offline.</p>
     <dl class="group">${steps.map(([t, d], i) => `<div class="cell"><dt>${i + 1}. ${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
     <p class="grp-f">Deine Aufgaben bleiben auf deinem Gerät. Niemand sonst sieht sie, auch nicht, wer dir den Link geschickt hat.</p></div>`, null, { done: true });
+}
+
+/* ---------- Geräte abgleichen: über ein privates Repository im eigenen GitHub-Konto ----------
+   NextUp hat keinen Server. Jede Person verbindet auf Wunsch ihr eigenes Repository.
+   Pro Aufgabe gewinnt die zuletzt geänderte Fassung; Gelöschtes bleibt gelöscht. */
+const SYNC_KEY = 'nextup:sync', SYNC_FILE = 'nextup.json';
+let SY = (() => { try { const c = JSON.parse(lsGet(SYNC_KEY) || 'null'); return c && typeof c.repo === 'string' && typeof c.token === 'string' ? c : null; } catch (e) { return null; } })();
+let syncBusy = false, syncAgain = false, syncTimer = null;
+function saveSyncCfg() { try { if (SY) localStorage.setItem(SYNC_KEY, JSON.stringify(SY)); else localStorage.removeItem(SYNC_KEY); } catch (e) { /* egal */ } }
+function normDeleted(d) {
+  const out = {}, cutoff = Date.now() - 120 * DAY;
+  if (d && typeof d === 'object') for (const [k, v] of Object.entries(d)) { const id = safeId(k), ts = +v; if (id && Number.isFinite(ts) && ts > cutoff) out[id] = ts; }
+  return out;
+}
+function isIOS() { const ua = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); }
+function b64enc(str) {
+  const bytes = new TextEncoder().encode(str); let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function b64dec(b64) {
+  const bin = atob(String(b64).replace(/\s/g, '')), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function syncError(code, status) { const e = new Error(code); e.code = code; e.status = status; return e; }
+async function ghFetch(cfg, method, path, body, accept) {
+  try {
+    const headers = { Authorization: 'Bearer ' + cfg.token, Accept: accept || 'application/vnd.github+json' };
+    if (body) headers['Content-Type'] = 'application/json';
+    return await fetch('https://api.github.com' + path, { method, cache: 'no-store', headers, body: body ? JSON.stringify(body) : undefined });
+  } catch (e) { throw syncError('offline'); }
+}
+function httpError(res) {
+  if (res.status === 401) return syncError('auth', 401);
+  if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0') return syncError('rate', res.status);
+  if (res.status === 403) return syncError('forbidden', 403);
+  if (res.status === 404) return syncError('notfound', 404);
+  return syncError('http', res.status);
+}
+const SYNC_MSG = {
+  offline: 'Keine Verbindung zu GitHub. NextUp gleicht ab, sobald du wieder online bist.',
+  auth: 'Der Zugangsschlüssel stimmt nicht oder ist abgelaufen. Erstell in GitHub einen neuen und verbinde neu.',
+  forbidden: 'Der Zugangsschlüssel darf nicht schreiben. Gib ihm bei Contents die Berechtigung Read and write.',
+  notfound: 'Repository nicht gefunden. Prüf den Namen und ob der Zugangsschlüssel Zugriff darauf hat.',
+  public: 'Das Repository ist öffentlich. Stell es in GitHub auf Private, sonst kann jeder deine Aufgaben lesen.',
+  rate: 'GitHub bremst gerade. NextUp versucht es gleich nochmal.',
+  broken: 'Die Datei nextup.json im Repository ist beschädigt. Lösch sie dort, dann legt NextUp sie neu an.',
+};
+const STOP_CODES = ['auth', 'forbidden', 'notfound', 'public', 'broken'];
+const syncMsg = e => SYNC_MSG[e && e.code] || `GitHub hat nicht geantwortet (Fehler ${(e && e.status) || '?'}). Versuch es später nochmal.`;
+const contentsPath = cfg => `/repos/${cfg.repo}/contents/${SYNC_FILE}`;
+
+async function readRemote(cfg) {
+  const res = await ghFetch(cfg, 'GET', contentsPath(cfg));
+  if (res.status === 404 || res.status === 409) return { sha: null, data: null }; // noch keine Datei oder leeres Repository
+  if (!res.ok) throw httpError(res);
+  const j = await res.json();
+  let text = '';
+  if (j.encoding === 'base64' && j.content) text = b64dec(j.content);
+  else if (j.size > 0) {
+    const raw = await ghFetch(cfg, 'GET', contentsPath(cfg), null, 'application/vnd.github.raw+json');
+    if (!raw.ok) throw httpError(raw);
+    text = await raw.text();
+  }
+  let data = null;
+  if (text.trim()) { try { data = JSON.parse(text); } catch (e) { throw syncError('broken'); } }
+  return { sha: j.sha || null, data: data && typeof data === 'object' ? data : null };
+}
+async function writeRemote(cfg, payload, sha) {
+  const body = { message: 'NextUp abgleichen', content: b64enc(JSON.stringify(payload)) };
+  if (sha) body.sha = sha;
+  const res = await ghFetch(cfg, 'PUT', contentsPath(cfg), body);
+  if (res.status === 409 || res.status === 422) throw syncError('conflict', res.status);
+  if (!res.ok) throw httpError(res);
+}
+function remoteState(data) {
+  if (!data) return null;
+  const tasks = new Map();
+  for (const r of (Array.isArray(data.tasks) ? data.tasks : []).slice(0, 5000)) if (isRealTask(r)) { const t = normTask(r, r && r.id); tasks.set(t.id, t); }
+  return { tasks, deleted: normDeleted(data.deleted), settings: data.settings ? normSettings(data.settings, true) : null,
+    settingsAt: Number.isFinite(+data.settingsAt) ? +data.settingsAt : 0 };
+}
+function mergeRemote(rs) {
+  const tasks = new Map(), keep = t => { const cur = tasks.get(t.id); if (!cur || t.mt > cur.mt) tasks.set(t.id, t); };
+  S.tasks.forEach(keep);
+  if (rs) rs.tasks.forEach(keep);
+  const deleted = { ...(rs ? rs.deleted : {}) };
+  for (const [id, ts] of Object.entries(S.deleted)) if (!(deleted[id] >= ts)) deleted[id] = ts;
+  for (const [id, ts] of Object.entries(deleted)) { const t = tasks.get(id); if (t && t.mt <= ts) tasks.delete(id); }
+  const useRemote = !!(rs && rs.settings && rs.settingsAt > S.settingsAt);
+  return { tasks, deleted, settings: useRemote ? rs.settings : S.settings, settingsAt: Math.max(rs ? rs.settingsAt : 0, S.settingsAt) };
+}
+function stateSig(st) {
+  return JSON.stringify([st.settings, st.settingsAt, Object.keys(st.deleted).sort().map(k => [k, st.deleted[k]]), [...st.tasks.keys()].sort().map(id => st.tasks.get(id))]);
+}
+function applyMerged(m) {
+  S.tasks = m.tasks; S.deleted = m.deleted; S.settings = m.settings; S.settingsAt = m.settingsAt;
+  if (S.topId && !m.tasks.has(S.topId)) S.topId = null;
+  saveLocalNow();
+  const d = sheetBody.querySelector('.detail[data-id]');
+  if (d && !m.tasks.has(d.dataset.id)) closeSheet(); else renderAll(false);
+}
+function scheduleSync(ms) {
+  if (!SY) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { runSync(); }, ms == null ? 2500 : ms);
+}
+async function runSync() {
+  if (!SY || !S.ready || S.mode !== 'local') return null;
+  if (syncBusy) { syncAgain = true; return null; }
+  clearTimeout(syncTimer);
+  const cfg = SY, errBefore = cfg.err;
+  syncBusy = true; S.syncing = true;
+  if (S.view === 'einstellungen') renderAll(false);
+  let err = null;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const { sha, data } = await readRemote(cfg);
+      if (SY !== cfg) return null; // inzwischen getrennt
+      const rs = remoteState(data);
+      const before = stateSig({ tasks: S.tasks, deleted: S.deleted, settings: S.settings, settingsAt: S.settingsAt });
+      const m = mergeRemote(rs), after = stateSig(m);
+      if (after !== before) applyMerged(m);
+      if (rs && rs.settings && stateSig(rs) === after) break;
+      try {
+        await writeRemote(cfg, { app: 'NextUp', v: 1, savedAt: iso(), settings: m.settings, settingsAt: m.settingsAt, deleted: m.deleted,
+          tasks: [...m.tasks.keys()].sort().map(id => m.tasks.get(id)) }, sha);
+        break;
+      } catch (e) { if (e.code === 'conflict' && attempt < 3) continue; throw e; }
+    }
+  } catch (e) { err = e; }
+  finally {
+    syncBusy = false; S.syncing = false;
+    if (SY === cfg) {
+      cfg.err = err ? syncMsg(err) : null; cfg.errCode = err ? err.code : null;
+      if (!err) cfg.last = Date.now();
+      saveSyncCfg();
+      if (S.view === 'einstellungen' || cfg.err !== errBefore) renderAll(false);
+    }
+    if (syncAgain) { syncAgain = false; scheduleSync(400); }
+    else if (err && (err.code === 'rate' || err.code === 'http')) scheduleSync(60000);
+  }
+  return err;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleSync(200); });
+addEventListener('online', () => scheduleSync(200));
+setInterval(() => { if (SY && !document.hidden) runSync(); }, 60000);
+
+function syncNoteHTML() {
+  if (!SY || !SY.err || !STOP_CODES.includes(SY.errCode)) return '';
+  return `<p class="note" role="alert">Abgleich gestoppt. ${esc(SY.err)} <button type="button" class="linkbtn" data-action="goto" data-view="einstellungen">Einstellungen</button></p>`;
+}
+function syncSectionHTML(c) {
+  if (S.mode !== 'local') return '';
+  const head = '<section class="sec" aria-labelledby="set-sync"><h2 class="grp-h" id="set-sync">Geräte abgleichen</h2>';
+  if (!SY) return `${head}<div class="group"><button type="button" class="cell ic" data-action="sync-setup"><span class="cell-ic">${IC.sync}</span>
+      <span class="cell-l">Mit GitHub synchronisieren<span class="cell-sub">Dieselbe Liste auf Handy, Tablet und Computer</span></span><span class="chev" aria-hidden="true"></span></button></div>
+    <p class="grp-f">Optional. Deine Aufgaben liegen dann zusätzlich in einem privaten Repository in deinem eigenen GitHub-Konto.</p></section>`;
+  const status = S.syncing ? 'Wird abgeglichen …' : SY.err ? SY.err : SY.last ? 'Zuletzt abgeglichen ' + fmtWhen(SY.last, c.now) : 'Noch nicht abgeglichen';
+  return `${head}<div class="group">
+      <div class="cell ic"><span class="cell-ic">${IC.sync}</span><span class="cell-l"><span>${esc(SY.repo)}</span><span class="cell-sub${SY.err && !S.syncing ? ' sync-err' : ''}">${esc(status)}</span></span></div>
+      <button type="button" class="cell act" data-action="sync-now"${S.syncing ? ' disabled' : ''}><span class="cell-l">Jetzt abgleichen</span></button>
+      <button type="button" class="cell act" data-action="sync-share"><span class="cell-l">Weiteres Gerät verbinden<span class="cell-sub">Code kopieren und auf dem anderen Gerät einfügen</span></span></button>
+      <button type="button" class="cell act" data-action="sync-off"><span class="cell-l">Abgleich trennen</span></button>
+    </div>
+    <p class="grp-f">NextUp gleicht ab, wenn du die App öffnest, wenn du etwas änderst und jede Minute, solange sie offen ist.</p></section>`;
+}
+function openSyncSetup() {
+  openSheet(`<form class="form" id="syncf" novalidate>
+    <p class="why">Deine Aufgaben werden in einem privaten Repository in deinem GitHub-Konto gespeichert. Nur du kommst dran. NextUp hat keinen eigenen Server.</p>
+    ${isIOS() && !isStandalone() ? '<p class="info warn">Auf iPhone und iPad hat die App auf dem Home-Bildschirm einen eigenen Speicher. Richte den Abgleich am besten direkt in der App ein, nicht im Safari-Tab.</p>' : ''}
+    <div class="fsec"><h3 class="grp-h">Einmal in GitHub vorbereiten</h3>
+      <dl class="group explain">
+        <div class="cell"><dt>1. Privates Repository anlegen</dt><dd>Auf github.com: + → New repository. Name zum Beispiel nextup-daten, Sichtbarkeit Private, dann Create repository.</dd></div>
+        <div class="cell"><dt>2. Zugangsschlüssel erstellen</dt><dd>Repository access: Only select repositories → nextup-daten. Berechtigung: Contents → Read and write. Ablaufdatum so lang wie möglich. Dann Generate token und den Schlüssel kopieren.</dd>
+          <a class="btn btn-sm btn-tint sync-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Seite für den Schlüssel öffnen</a></div>
+        <div class="cell"><dt>3. Hier eintragen</dt><dd>Repository und Schlüssel unten einfügen, dann Verbinden.</dd></div>
+      </dl></div>
+    <fieldset><legend>Verbinden</legend><div class="group pad">
+      <div class="fld"><label class="lbl" for="sy-repo">Repository</label><input class="inp" id="sy-repo" placeholder="deinname/nextup-daten" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div class="fld"><label class="lbl" for="sy-token">Zugangsschlüssel</label><input class="inp" id="sy-token" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <p class="hint">Hast du einen Code von einem anderen Gerät? Füg ihn einfach ins Feld Zugangsschlüssel ein, das Repository füllt sich dann von selbst.</p>
+      <p class="err" id="sy-err" role="alert" hidden></p>
+    </div></fieldset>
+    <button type="submit" class="btn btn-primary btn-block" id="sy-go">Verbinden</button>
+  </form>`, null, { title: 'Geräte abgleichen', cancel: 'Abbrechen' });
+}
+async function submitSync() {
+  const btn = $('#sy-go'); if (!btn || btn.disabled) return;
+  let repo = $('#sy-repo').value.trim(), token = $('#sy-token').value.trim();
+  const code = /^(?:https?:\/\/github\.com\/)?([\w.-]+\/[\w.-]+?)(?:\.git)?\s+(\S+)$/.exec(token);
+  if (code) { repo = code[1]; token = code[2]; $('#sy-repo').value = repo; }
+  const m = /^(?:https?:\/\/github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(repo);
+  const showErr = msg => { const e = $('#sy-err'); if (e) { e.textContent = msg; e.hidden = !msg; } };
+  const reset = () => { btn.disabled = false; btn.textContent = 'Verbinden'; };
+  if (!m) { showErr('Gib das Repository als deinname/repository an, zum Beispiel deinname/nextup-daten.'); return; }
+  if (!/^[\w-]{20,}$/.test(token)) { showErr('Füg den Zugangsschlüssel von GitHub ein. Er beginnt meist mit github_pat_.'); return; }
+  showErr(''); btn.disabled = true; btn.textContent = 'Verbinde …';
+  const cfg = { repo: m[1] + '/' + m[2], token, last: 0, err: null, errCode: null };
+  try {
+    const res = await ghFetch(cfg, 'GET', '/repos/' + cfg.repo);
+    if (!res.ok) throw httpError(res);
+    const j = await res.json();
+    if (!j.private) throw syncError('public');
+    if (j.full_name) cfg.repo = j.full_name;
+  } catch (e) { reset(); showErr(syncMsg(e)); return; }
+  const prev = SY;
+  SY = cfg; saveSyncCfg();
+  while (syncBusy) await sleep(100);
+  const err = await runSync();
+  if (err && err.code !== 'offline') { SY = prev; saveSyncCfg(); reset(); showErr(syncMsg(err)); renderAll(false); return; }
+  closeSheet();
+  toast(err ? 'Verbunden. Der Abgleich startet, sobald du online bist.' : 'Verbunden. Deine Aufgaben sind jetzt abgeglichen.');
+}
+function openSyncShare() {
+  if (!SY) return;
+  openSheet(`<div class="form"><p class="why">Kopier diesen Code und füg ihn auf dem anderen Gerät ein: Einstellungen → Mit GitHub synchronisieren → Feld Zugangsschlüssel.</p>
+    <p class="info warn">Der Code enthält deinen Zugangsschlüssel. Behandle ihn wie ein Passwort und schick ihn nur an dich selbst, zum Beispiel per AirDrop.</p>
+    <div class="group"><label class="sr" for="sy-code">Code für dein anderes Gerät</label><textarea class="inp-cell mono" id="sy-code" rows="3" readonly>${esc(SY.repo + ' ' + SY.token)}</textarea></div>
+    <button type="button" class="btn btn-primary btn-block" data-action="sync-copy">Kopieren</button></div>`, null, { title: 'Weiteres Gerät', done: true });
+}
+function copyField(id) {
+  const ta = $('#' + id); if (!ta) return;
+  const fallback = () => { ta.focus(); ta.select(); toast('Text markiert. Jetzt kopieren.'); };
+  try { navigator.clipboard.writeText(ta.value).then(() => toast('Kopiert'), fallback); } catch (e) { fallback(); }
+}
+function syncOff() {
+  const prev = SY;
+  SY = null; saveSyncCfg(); clearTimeout(syncTimer);
+  renderAll(true);
+  toast('Abgleich getrennt. Deine Aufgaben bleiben auf diesem Gerät.', () => { SY = prev; saveSyncCfg(); renderAll(true); scheduleSync(200); });
 }
 
 /* ---------- Start ---------- */
