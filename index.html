@@ -3012,7 +3012,7 @@ function syncSectionHTML(c) {
 // GitHub-Seiten, auf denen schon alles Nötige ausgefüllt ist.
 const SYNC_REPO_NAME = 'nextup-daten';
 const SYNC_REPO_URL = 'https://github.com/new?name=nextup-daten&visibility=private&description=Ablage+f%C3%BCr+den+NextUp-Abgleich';
-const SYNC_TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?name=NextUp+Abgleich&description=Darf+nur+die+NextUp-Ablage+lesen+und+speichern&expires_in=366&contents=write';
+const SYNC_TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?name=NextUp+Abgleich&description=Darf+nur+die+NextUp-Ablage+lesen+und+speichern&expires_in=365&contents=write';
 const ICON_EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.5h5.5V10M19.5 4.5L11 13"/><path d="M18 14v4.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1H10"/></svg>';
 function openSyncSetup() {
   openSheet(`<form class="form" id="syncf" novalidate>
