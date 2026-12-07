@@ -1,9 +1,9 @@
 /* NextUp: Offline-Speicher für die App-Dateien.
    Die Seite selbst kommt zuerst aus dem Netz, damit Updates ankommen; offline aus dem Speicher.
    Bei einer neuen Version die Nummer unten erhöhen. Deine Aufgaben liegen nicht hier, sondern im Browser-Speicher. */
-const CACHE = 'nextup-v1';
+const CACHE = 'nextup-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './archivo.woff2', './favicon.svg',
-  './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+  './icon-192.png', './icon-512.png', './icon-maskable-512.png', './nextup-icon-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
